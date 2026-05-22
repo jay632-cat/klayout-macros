@@ -1,0 +1,1252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description/>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>true</autorun>
+ <autorun-early>false</autorun-early>
+ <priority>0</priority>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path/>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text>import pya
+import math
+
+class ShortTest(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ShortTest, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Layer", default = pya.LayerInfo(12, 0))
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 100)
+    self.param("dist", self.TypeDouble, "Distance Between Pads", default = 100)
+    self.param("contactwidth", self.TypeDouble, "Contact Width", default = 10)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "ShortTest"
+  
+  def produce_impl(self):
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.padsize/2, self.dist-self.padsize/2, self.padsize/2, self.dist+self.padsize/2))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.padsize/2, -self.dist/2-self.padsize, self.padsize/2, -self.dist/2))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.contactwidth/2,-self.dist/2-self.padsize/2,self.contactwidth/2,self.dist/2+self.padsize/2)) 
+
+class VanDerPauwRes(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(VanDerPauwRes, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Window", default = pya.LayerInfo(12, 0))
+    self.param("size", self.TypeDouble, "Total Size", default = 200)
+    self.param("limb", self.TypeDouble, "Limb Gap Width", default = 10)
+    self.param("centersz", self.TypeDouble, "Center Size", default = 10)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "van der Pauw Resistivity Cloverleaf"
+  
+  def produce_impl(self):
+    pts = []
+    innerlimblength = (self.size-self.centersz-self.limb)/2
+    outerlimblength = (self.size-self.limb)/2
+    pts.append(pya.DPoint(-self.size/2, -self.size/2)) # Bottom-left corner
+    pts.append(pya.DPoint(-self.size/2, -self.size/2+outerlimblength))
+    pts.append(pya.DPoint(-self.size/2+innerlimblength, -self.size/2+outerlimblength))
+    for angle in range(-90, 91, 1):
+      circcenter = -self.centersz/2-self.limb/2
+      pts.append(pya.DPoint(circcenter+self.limb/2*math.cos(math.radians(angle)),self.limb/2*math.sin(math.radians(angle))))
+    pts.append(pya.DPoint(-self.size/2, self.size/2-outerlimblength))
+    
+    pts.append(pya.DPoint(-self.size/2, self.size/2)) # Top-left corner
+    pts.append(pya.DPoint(-self.size/2+outerlimblength, self.size/2)) # Top-left corner
+    pts.append(pya.DPoint(-self.size/2+outerlimblength, self.size/2-innerlimblength)) # Top-left corner
+    for angle in range(180, 361, 1):
+      circcenter = self.centersz/2+self.limb/2
+      pts.append(pya.DPoint(self.limb/2*math.cos(math.radians(angle)),circcenter+self.limb/2*math.sin(math.radians(angle))))
+    pts.append(pya.DPoint(self.size/2-outerlimblength, self.size/2))
+    
+    pts.append(pya.DPoint(self.size/2, self.size/2)) # Top-right corner
+    pts.append(pya.DPoint(self.size/2, self.size/2-outerlimblength)) # Top-right corner
+    pts.append(pya.DPoint(self.size/2-innerlimblength, self.size/2-outerlimblength)) # Top-right corner
+    for angle in range(90, 271, 1):
+      circcenter = self.centersz/2+self.limb/2
+      pts.append(pya.DPoint(circcenter+self.limb/2*math.cos(math.radians(angle)),self.limb/2*math.sin(math.radians(angle))))
+    pts.append(pya.DPoint(self.size/2, -self.size/2+outerlimblength))
+    
+    pts.append(pya.DPoint(self.size/2, -self.size/2)) # Bot-right corner
+    pts.append(pya.DPoint(self.size/2-outerlimblength, -self.size/2)) # Bot-left corner
+    pts.append(pya.DPoint(self.size/2-outerlimblength, -self.size/2+innerlimblength)) # Bot-left corner
+    for angle in range(0, 181, 1):
+      circcenter = self.centersz/2+self.limb/2
+      pts.append(pya.DPoint(self.limb/2*math.cos(math.radians(angle)),-circcenter+self.limb/2*math.sin(math.radians(angle))))
+    pts.append(pya.DPoint(-self.size/2+outerlimblength, -self.size/2))
+  
+    self.cell.shapes(self.l1_layer).insert(pya.DPolygon.new(pts))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox.new(-self.size/2+5, -self.size/2+5, -self.size/2+innerlimblength-5, -self.size/2+outerlimblength-5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox.new(-self.size/2+5, self.size/2-5, -self.size/2+innerlimblength-5, self.size/2-outerlimblength+5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox.new(self.size/2-5, -self.size/2+5, self.size/2-innerlimblength+5, -self.size/2+outerlimblength-5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox.new(self.size/2-5, self.size/2-5, self.size/2-innerlimblength+5, self.size/2-outerlimblength+5))
+    
+class BasicScaledTLM(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BasicScaledTLM, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BasicScaledTLM"
+  
+  def produce_impl(self):
+    
+    # Define gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-8, -2, 10, 2))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-157, -85, -65, 15))
+    contact = [ pya.DPoint(-65, 15), pya.DPoint(-8, 2), pya.DPoint(-8, -2), pya.DPoint(-65, -15)]
+    self.cell.shapes(self.l1_layer).insert(pya.DPolygon(contact))
+
+    # Define contacts/pads
+    Wc = 1.5# Contact width
+    Hc = 5/2 # Contact half-height
+    Larm = 10 # Contact arm length
+    Lpadarm = 150 # Contact pad arm length
+    Aarm = [140, 120, 105, 85, 70, 50, 30, 15] # Arm angle
+    xstart = -5
+    Lchan = [0.05, 0.075, 0.1, 0.2, 0.3, 0.5, 0.75, 1]
+    Hadjust = [0.0, 0.5, 1.0, 1.5, 1.5,1.0, 0.5,0.0]
+    for i in range(0, len(Lchan)):
+      # Define contact
+      pts = []
+      pts.append(pya.DPoint(xstart, Hadjust[i]+Hc))
+      pts.append(pya.DPoint(xstart, -(Hadjust[i]+Hc)))
+      if i%2 != 0:
+        pts.append(pya.DPoint(xstart+Larm*math.cos(math.radians(Aarm[i])), -(Hadjust[i]+Hc)-Larm*math.sin(math.radians(Aarm[i]))))
+      else:
+        pts.insert(0, pya.DPoint(xstart+Larm*math.cos(math.radians(Aarm[i])),Hadjust[i]+Hc+Larm*math.sin(math.radians(Aarm[i]))))
+      
+      self.cell.shapes(self.l3_layer).insert(pya.DPath(pts, Wc))
+      
+      # Define contact pad
+      pts = []
+      armstart = pya.DPoint(xstart+(Larm-5)*math.cos(math.radians(Aarm[i])),((-1)**i)*(Hadjust[i]+Hc+(Larm-5)*math.sin(math.radians(Aarm[i]))))
+      armend = pya.DPoint(xstart+(Lpadarm)*math.cos(math.radians(Aarm[i])),((-1)**i)*(Hadjust[i]+Hc+(Lpadarm)*math.sin(math.radians(Aarm[i]))))
+      endx = xstart+(Lpadarm)*math.cos(math.radians(Aarm[i]))
+      endy = ((-1)**i)*(Hadjust[i]+Hc+(Lpadarm)*math.sin(math.radians(Aarm[i])))
+      xstep = armend.x - armstart.x
+      ystep = armend.y - armstart.y
+      if i%7 == 0:
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(endx-37.5, endy-((-1)**i)*75, endx+37.5, endy))
+      else:
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(endx-37.5, endy-37.5, endx+37.5, endy+37.5))
+      pts.append(armstart)
+      steps =10
+      for seg in range(1,steps):
+        nextpointx = armstart.x + seg*xstep/steps
+        nextpointy = armstart.y + seg*ystep/steps
+        pts.append(pya.DPoint(nextpointx, nextpointy))
+        self.cell.shapes(self.l2_layer).insert(pya.DPath(pts, 2.5*seg))
+        pts.pop(0)
+
+      # Go to next contact
+      xstart = xstart + Wc + Lchan[i]
+      
+    # Define channel region
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-6, -1.5, 8.5, 1.5))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l5_layer))
+
+    # Define bounding box
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l2_layer))
+    boundbox = pya.Polygon.new(padregion.bbox()) 
+    boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l4_layer).insert(boundbox)
+
+class ScaledTLM2(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledTLM2, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Fine Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Gate Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "Coarse Channel Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Contact Pad Etch Layer", default = pya.LayerInfo(18, 0))
+    self.param("l9", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l10", self.TypeLayer, "Back-gate Via Etch Layer", default = pya.LayerInfo(19, 0))
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 1)
+    self.param("numchannels", self.TypeInt, "Number of Channels (Max 8)", default = 7)
+    self.param("Lcontact", self.TypeDouble, "Contact Length", default = 1.5)
+    self.param("Leadoverlap", self.TypeDouble, "Contact/Lead Overlap", default = 4)
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 75)
+    self.param("padchandist", self.TypeDouble, "Pad to Channel Distance", default = 250)
+    self.param("Lch1", self.TypeDouble, "Channel Length 1", default = 0.05)
+    self.param("Lch2", self.TypeDouble, "Channel Length 2", default = 0.075)
+    self.param("Lch3", self.TypeDouble, "Channel Length 3", default = 0.1)
+    self.param("Lch4", self.TypeDouble, "Channel Length 4", default = 0.2)
+    self.param("Lch5", self.TypeDouble, "Channel Length 5", default = 0.3)
+    self.param("Lch6", self.TypeDouble, "Channel Length 6", default = 0.5)
+    self.param("Lch7", self.TypeDouble, "Channel Length 7", default = 0.75)
+    self.param("Lch8", self.TypeDouble, "Channel Length 8", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "ScaledTLM2, Wch = %.12g um" % (self.Wch)
+  
+  def produce_impl(self):
+
+    # Define contacts/pads
+    Lc = self.Lcontact # Contact length
+    # Store channel lengths
+    Lch = [self.Lch1,self.Lch2,self.Lch3,self.Lch4,self.Lch5,self.Lch6,self.Lch7,self.Lch8]# Channel lengths
+    numLchs = self.numchannels
+    Lch = Lch[:int(numLchs)]
+    print(Lch)
+    ## Calculate total channel bounding box region/contact extents
+    Lextent = Lc*(numLchs+1)+sum(Lch)
+    contactPositions = [] # Calculate contact positions
+    curContact = round(-Lextent/2+Lc/2,5)
+    contactPositions.append(curContact)
+    for contactidx in range(0, numLchs):
+      contactPositions.append(round(curContact+Lc+Lch[contactidx], 5))
+      curContact = curContact+Lc+Lch[contactidx]
+    
+    Lpadext = self.padsize*(numLchs+1)+10*numLchs
+    distbtwnpads = 15
+    padPositions = [] # Calculate pad positions
+    curPad = round(-Lpadext/2+self.padsize/2,5)
+    padPositions.append(curPad)
+    for contactidx in range(0, numLchs):
+      padPositions.append(round(curPad+self.padsize+distbtwnpads, 5))
+      curPad = curPad+self.padsize+distbtwnpads
+    print(padPositions)
+      
+    ## Calculate contact angles to prevent overlap (~20deg)
+    contactAngles = []
+    if numLchs % 2 == 0: # Odd number of contacts
+      curAngle = 190-20*(5-math.floor(numLchs/2))
+    else: # Even number of contacts
+      curAngle = 180-20*(5-math.floor(numLchs/2+1))
+    for contactidx in range(0, numLchs+1):
+      contactAngles.append(round(curAngle-20*contactidx, 2))
+    print(numLchs)
+    
+    Larm = 20 # Contact arm length
+    Wch = self.Wch # Channel width
+    viaetchpoints = []
+    for contactidx in range(0, numLchs+1):
+      # Generate contact
+      if contactidx &gt; math.floor(numLchs/2):
+        cidx = numLchs-contactidx
+      else:
+        cidx = contactidx
+      armoffset = 1.2
+      pts = []
+      xpos = contactPositions[contactidx]
+      xarm = Larm*math.cos(math.radians(contactAngles[contactidx]))
+      yarm = Larm*math.sin(math.radians(contactAngles[contactidx]))
+      pts.append(pya.DPoint(xpos + xarm, (Wch+1+armoffset*cidx) + yarm))
+      pts.append(pya.DPoint(xpos, Wch+1+armoffset*cidx))
+      pts.append(pya.DPoint(xpos, -(Wch+1+armoffset*cidx)))
+      pts.append(pya.DPoint(xpos + xarm, -(Wch+1+armoffset*cidx + yarm)))
+      viaetchpoints.append(pya.DPoint(xpos + xarm, -(Wch+1+armoffset*cidx + yarm)))
+      xlastpos = xpos+xarm
+      ylastpos = -(Wch+1+armoffset*cidx + yarm)
+      self.cell.shapes(self.l3_layer).insert(pya.DPath(pts, Lc))
+      
+      # Generate channel etch boxes
+      if self.Wch &lt; 1.2:
+        self.cell.shapes(self.l5_layer).insert(pya.DBox(xpos-0.5,-1,xpos+0.5,1))
+      
+      # Generate pad/lead
+      offset = 2
+      pts = []
+      overlap = self.Leadoverlap  
+      xoverlap = xlastpos - (overlap)*math.cos(math.radians(contactAngles[contactidx]))
+      yoverlap = ylastpos + (overlap)*math.sin(math.radians(contactAngles[contactidx]))
+      xextension = xlastpos+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx])))
+      yextension = ylastpos+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx])))
+      xextension2 = xlastpos+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx]+180)))
+      yextension2 = ylastpos+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx]+180)))
+      xarmoverlap = xoverlap+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx])))
+      yarmoverlap = yoverlap+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx])))
+      xarmoverlap2 = xoverlap+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx]+180)))
+      yarmoverlap2 = yoverlap+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx]+180)))
+      
+      padbox = pya.DTrans(0,False,padPositions[contactidx],-self.padchandist)*pya.DBox(self.padsize)
+      pts.append(pya.DPoint(xarmoverlap,yarmoverlap))
+      pts.append(pya.DPoint(xarmoverlap2,yarmoverlap2))
+      pts.append(pya.DPoint(xextension2, yextension2))
+      pts.append(pya.DPoint(padbox.left, padbox.top))
+      pts.append(pya.DPoint(padbox.right, padbox.top))
+      pts.append(pya.DPoint(xextension,yextension))
+      self.cell.shapes(self.l2_layer).insert(pya.DPolygon(pts))
+      # Insert pad
+      self.cell.shapes(self.l2_layer).insert(pya.DTrans(0,False,padPositions[contactidx],-self.padchandist)*pya.DBox(self.padsize))
+      self.cell.shapes(self.l8_layer).insert(pya.DTrans(0,False,padPositions[contactidx],-self.padchandist)*pya.DBox(self.padsize*0.9))
+    
+    # Define via etch region
+    self.cell.shapes(self.l10_layer).insert(pya.DPath(viaetchpoints, 7, 2.5, 2.5))
+      
+    # Define channel region
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-Lextent/2,-Wch/2,Lextent/2,Wch/2))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l5_layer))
+    
+    # Define bottom gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-Lextent/2-15,-Wch-2,Lextent/2+15,Wch+2))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-30-self.padsize, 0, -30, self.padsize))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-25-self.padsize, 5, -35, self.padsize-5))
+    contact = [ pya.DPoint(-30, 10), pya.DPoint(-Lextent/2-15, Wch+2), pya.DPoint(-Lextent/2-15, -Wch-2), pya.DPoint(-30, 0)]
+    self.cell.shapes(self.l1_layer).insert(pya.DPolygon(contact))
+    self.cell.shapes(self.l9_layer).insert(pya.DPolygon(contact))
+    
+    # Define top gate region
+    self.cell.shapes(self.l9_layer).insert(pya.DBox(-30-self.padsize, 0, -30, self.padsize))
+    self.cell.shapes(self.l9_layer).insert(pya.DBox(-Lextent/2-15,-Wch-2,Lextent/2+15,Wch+2))
+    self.cell.shapes(self.l9_layer).insert(pya.DBox(30, 0, 30+self.padsize, self.padsize))
+    contact = [ pya.DPoint(30, 10), pya.DPoint(Lextent/2+15, Wch+2), pya.DPoint(Lextent/2+15, -Wch-2), pya.DPoint(30, 0)]
+    self.cell.shapes(self.l9_layer).insert(pya.DPolygon(contact))
+
+    # Define bounding box
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+    boundbox = pya.Region.new(pya.Polygon.new(padregion.bbox())*1.1)
+    # boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l4_layer).insert(boundbox-channelregion)
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l2_layer))
+    padbbox = padregion.bbox()
+    pts = []
+    pts.append(pya.DPoint(padbbox.left/1000-5,padbbox.bottom/1000-5))
+    pts.append(pya.DPoint(padbbox.left/1000-5,padbbox.bottom/1000+self.padsize))
+    pts.append(pya.DPoint(boundbox.bbox().left/1000+2,yarmoverlap))
+    pts.append(pya.DPoint(boundbox.bbox().left/1000+2,boundbox.bbox().bottom/1000+2))
+    pts.append(pya.DPoint(boundbox.bbox().right/1000-2,boundbox.bbox().bottom/1000+2))
+    pts.append(pya.DPoint(boundbox.bbox().right/1000-2,yarmoverlap))
+    pts.append(pya.DPoint(padregion.bbox().right/1000+5,padregion.bbox().bottom/1000+self.padsize))
+    pts.append(pya.DPoint(padregion.bbox().right/1000+5,padregion.bbox().bottom/1000-5))
+    self.cell.shapes(self.l7_layer).insert(pya.DPolygon(pts))
+    
+class NANDTLM(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(NANDTLM, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Fine Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Gate Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "Coarse Channel Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Contact Pad Etch Layer", default = pya.LayerInfo(18, 0))
+    self.param("l9", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l10", self.TypeLayer, "Back-gate Via Etch Layer", default = pya.LayerInfo(19, 0))
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 1)
+    self.param("numchannels", self.TypeInt, "Number of Channels (Max 8)", default = 7)
+    self.param("Lcontact", self.TypeDouble, "Contact Length", default = 1.5)
+    self.param("Leadoverlap", self.TypeDouble, "Contact/Lead Overlap", default = 4)
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 75)
+    self.param("padchandist", self.TypeDouble, "Pad to Channel Distance", default = 250)
+    self.param("Lch1", self.TypeDouble, "Channel Length 1", default = 0.05)
+    self.param("Lch2", self.TypeDouble, "Channel Length 2", default = 0.075)
+    self.param("Lch3", self.TypeDouble, "Channel Length 3", default = 0.1)
+    self.param("Lch4", self.TypeDouble, "Channel Length 4", default = 0.2)
+    self.param("Lch5", self.TypeDouble, "Channel Length 5", default = 0.3)
+    self.param("Lch6", self.TypeDouble, "Channel Length 6", default = 0.5)
+    self.param("Lch7", self.TypeDouble, "Channel Length 7", default = 0.75)
+    self.param("Lch8", self.TypeDouble, "Channel Length 8", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "NANDTLM, Wch = %.12g um" % (self.Wch)
+  
+  def produce_impl(self):
+
+    # Define contacts/pads
+    Lc = self.Lcontact # Contact length
+    # Store channel lengths
+    Lch = [self.Lch1,self.Lch2,self.Lch3,self.Lch4,self.Lch5,self.Lch6,self.Lch7,self.Lch8]# Channel lengths
+    numLchs = self.numchannels
+    Lch = Lch[:int(numLchs)]
+    print(Lch)
+    ## Calculate total channel bounding box region/contact extents
+    Lextent = Lc*(numLchs+1)+sum(Lch)
+    contactPositions = [] # Calculate contact positions
+    curContact = round(-Lextent/2+Lc/2,5)
+    contactPositions.append(curContact)
+    for contactidx in range(0, numLchs):
+      contactPositions.append(round(curContact+Lc+Lch[contactidx], 5))
+      curContact = curContact+Lc+Lch[contactidx]
+    
+    Lpadext = self.padsize*(numLchs+1)+10*numLchs
+    distbtwnpads = 15
+    padPositions = [] # Calculate pad positions
+    curPad = round(-Lpadext/2+self.padsize/2,5)
+    padPositions.append(curPad)
+    for contactidx in range(0, numLchs):
+      padPositions.append(round(curPad+self.padsize+distbtwnpads, 5))
+      curPad = curPad+self.padsize+distbtwnpads
+    print(padPositions)
+      
+    ## Calculate contact angles to prevent overlap (~20deg)
+    contactAngles = []
+    if numLchs % 2 == 0: # Odd number of contacts
+      curAngle = 190-20*(5-math.floor(numLchs/2))
+    else: # Even number of contacts
+      curAngle = 180-20*(5-math.floor(numLchs/2+1))
+    for contactidx in range(0, numLchs+1):
+      contactAngles.append(round(curAngle-20*contactidx, 2))
+    print(numLchs)
+    
+    Larm = 20 # Contact arm length
+    Wch = self.Wch # Channel width
+    viaetchpoints = []
+    for contactidx in range(0, numLchs+1):
+      # Generate contact
+      if contactidx &gt; math.floor(numLchs/2):
+        cidx = numLchs-contactidx
+      else:
+        cidx = contactidx
+      armoffset = 1.2
+      pts = []
+      xpos = contactPositions[contactidx]
+      xarm = Larm*math.cos(math.radians(contactAngles[contactidx]))
+      yarm = Larm*math.sin(math.radians(contactAngles[contactidx]))
+      pts.append(pya.DPoint(xpos + xarm, (Wch+1+armoffset*cidx) + yarm))
+      pts.append(pya.DPoint(xpos, Wch+1+armoffset*cidx))
+      pts.append(pya.DPoint(xpos, -(Wch+1+armoffset*cidx)))
+      pts.append(pya.DPoint(xpos + xarm, -(Wch+1+armoffset*cidx + yarm)))
+      viaetchpoints.append(pya.DPoint(xpos + xarm, -(Wch+1+armoffset*cidx + yarm)))
+      xlastpos = xpos+xarm
+      ylastpos = -(Wch+1+armoffset*cidx + yarm)
+      self.cell.shapes(self.l3_layer).insert(pya.DPath(pts, Lc))
+      
+      # Generate channel etch boxes
+      if self.Wch &lt; 0.4:
+        self.cell.shapes(self.l5_layer).insert(pya.DBox(xpos-0.5,-1,xpos+0.5,1))
+      
+      # Generate pad/lead
+      offset = 2
+      pts = []
+      overlap = self.Leadoverlap  
+      xoverlap = xlastpos - (overlap)*math.cos(math.radians(contactAngles[contactidx]))
+      yoverlap = ylastpos + (overlap)*math.sin(math.radians(contactAngles[contactidx]))
+      xextension = xlastpos+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx])))
+      yextension = ylastpos+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx])))
+      xextension2 = xlastpos+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx]+180)))
+      yextension2 = ylastpos+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx]+180)))
+      xarmoverlap = xoverlap+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx])))
+      yarmoverlap = yoverlap+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx])))
+      xarmoverlap2 = xoverlap+(Lc)*math.cos(math.radians(-(270+contactAngles[contactidx]+180)))
+      yarmoverlap2 = yoverlap+(Lc)*math.sin(math.radians(-(270+contactAngles[contactidx]+180)))
+      
+      padbox = pya.DTrans(0,False,padPositions[contactidx],-self.padchandist)*pya.DBox(self.padsize)
+      pts.append(pya.DPoint(xarmoverlap,yarmoverlap))
+      pts.append(pya.DPoint(xarmoverlap2,yarmoverlap2))
+      pts.append(pya.DPoint(xextension2, yextension2))
+      pts.append(pya.DPoint(padbox.left, padbox.top))
+      pts.append(pya.DPoint(padbox.right, padbox.top))
+      pts.append(pya.DPoint(xextension,yextension))
+      self.cell.shapes(self.l2_layer).insert(pya.DPolygon(pts))
+      # Insert pad
+      self.cell.shapes(self.l2_layer).insert(pya.DTrans(0,False,padPositions[contactidx],-self.padchandist)*pya.DBox(self.padsize))
+      self.cell.shapes(self.l8_layer).insert(pya.DTrans(0,False,padPositions[contactidx],-self.padchandist)*pya.DBox(self.padsize*0.9))
+    
+    # Define via etch region
+    # self.cell.shapes(self.l10_layer).insert(pya.DPath(viaetchpoints, 7, 2.5, 2.5))
+      
+    # Define channel region
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-Lextent/2,-Wch/2,Lextent/2,Wch/2))
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-Lextent/2-1.5,-Wch/2, -Lextent/2,Wch/2))
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-Lextent/2-3,-1, -Lextent/2-1.5,1))
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(Lextent/2,-Wch/2, Lextent/2+1.5,Wch/2))
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(Lextent/2+1.5, -1, Lextent/2+3,1))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l5_layer))
+    
+    # Define bottom gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-30-self.padsize, -10, -30, self.padsize-10))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-25-self.padsize, -5, -35, self.padsize-15))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-30, -5, -Lextent/2-10, 5))
+    self.cell.shapes(self.l10_layer).insert(pya.DBox(-Lextent/2-20, -2.5, -Lextent/2-15, 2.5))
+    self.cell.shapes(self.l9_layer).insert(pya.DBox(-Lextent/2-20, -2, -Lextent/2-1, 2))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(Lextent/2+10, -5, 30, 5))
+    self.cell.shapes(self.l10_layer).insert(pya.DBox(Lextent/2+15, -2.5, Lextent/2+20, 2.5))
+    self.cell.shapes(self.l9_layer).insert(pya.DBox(Lextent/2+1, -2, Lextent/2+20, 2))
+    
+    # Define top gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(30, -10, 30+self.padsize, self.padsize-10))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(35, -5, 25+self.padsize, self.padsize-15))
+   
+    # Define bounding box
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+    boundbox = pya.Region.new(pya.Polygon.new(padregion.bbox())*1.1)
+    # boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l4_layer).insert(boundbox-channelregion)
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l2_layer))
+    padbbox = padregion.bbox()
+    pts = []
+    pts.append(pya.DPoint(padbbox.left/1000-5,padbbox.bottom/1000-5))
+    pts.append(pya.DPoint(padbbox.left/1000-5,padbbox.bottom/1000+self.padsize))
+    pts.append(pya.DPoint(boundbox.bbox().left/1000+2,yarmoverlap))
+    pts.append(pya.DPoint(boundbox.bbox().left/1000+2,boundbox.bbox().bottom/1000+2))
+    pts.append(pya.DPoint(boundbox.bbox().right/1000-2,boundbox.bbox().bottom/1000+2))
+    pts.append(pya.DPoint(boundbox.bbox().right/1000-2,yarmoverlap))
+    pts.append(pya.DPoint(padregion.bbox().right/1000+5,padregion.bbox().bottom/1000+self.padsize))
+    pts.append(pya.DPoint(padregion.bbox().right/1000+5,padregion.bbox().bottom/1000-5))
+    self.cell.shapes(self.l7_layer).insert(pya.DPolygon(pts))
+    
+    
+class EBIC_TLM(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(EBIC_TLM, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Fine Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+    self.param("l7", self.TypeLayer, "Coarse Channel Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Contact Pad Etch Layer", default = pya.LayerInfo(18, 0))
+    self.param("l9", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 1)
+    self.param("numchannels", self.TypeInt, "Number of Channels (Max 8)", default = 4)
+    self.param("Lcontact", self.TypeDouble, "Contact Length", default = 1.5)
+    self.param("Leadoverlap", self.TypeDouble, "Contact/Lead Overlap", default = 4)
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 75)
+    self.param("padchandist", self.TypeDouble, "Pad to Channel Distance", default = 250)
+    self.param("Lch1", self.TypeDouble, "Channel Length 1", default = 0.2)
+    self.param("Lch2", self.TypeDouble, "Channel Length 2", default = 0.2)
+    self.param("Lch3", self.TypeDouble, "Channel Length 3", default = 0.2)
+    self.param("Lch4", self.TypeDouble, "Channel Length 4", default = 0.2)
+    self.param("Wch1", self.TypeDouble, "Channel Width 1", default = 0.5)
+    self.param("Wch2", self.TypeDouble, "Channel Width 2", default = 0.4)
+    self.param("Wch3", self.TypeDouble, "Channel Width 3", default = 0.2)
+    self.param("Wch4", self.TypeDouble, "Channel Width 4", default = 0.1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "EBICTLM, Wch = %.12g um, Lch = %.12g um" % (self.Wch, self.Lch1)
+  
+  def produce_impl(self):
+
+    # Define contacts/pads
+    Lc = self.Lcontact # Contact length
+    # Store channel lengths
+    Lch = [self.Lch1,self.Lch2,self.Lch3,self.Lch4]# Channel lengths
+    Wchs = [self.Wch1,self.Wch2,self.Wch3,self.Wch4]# Channel widths
+    numLchs = self.numchannels
+    Lch = Lch[:int(numLchs)]
+    Wchs = Wchs[:int(numLchs)]
+    print(Lch)
+    ## Calculate total channel bounding box region/contact extents
+    Lextent = Lc*(numLchs+1)+sum(Lch)
+    contactPositions = [] # Calculate contact positions
+    curContact = round(-Lextent/2+Lc/2,5)
+    contactPositions.append(curContact)
+    for contactidx in range(0, numLchs):
+      contactPositions.append(round(curContact+Lc+Lch[contactidx], 5))
+      curContact = curContact+Lc+Lch[contactidx]
+      
+    ## Calculate contact angles to prevent overlap (~20deg)
+    contactAngles = []
+    if numLchs % 2 == 0: # Odd number of contacts
+      curAngle = 190-20*(5-math.floor(numLchs/2))
+    else: # Even number of contacts
+      curAngle = 180-20*(5-math.floor(numLchs/2+1))
+    for contactidx in range(0, numLchs+1):
+      contactAngles.append(round(curAngle-20*contactidx, 2))
+    print(numLchs)
+    
+    Larm = 3 # Contact arm length
+    Wch = self.Wch # Channel width
+    for contactidx in range(0, numLchs+1):
+      # Generate contact
+      if contactidx &gt; math.floor(numLchs/2):
+        cidx = numLchs-contactidx
+      else:
+        cidx = contactidx
+      armoffset = 1.2
+      pts = []
+      xpos = contactPositions[contactidx]
+      xarm = Larm*math.cos(math.radians(contactAngles[contactidx]))
+      yarm = Larm*math.sin(math.radians(contactAngles[contactidx]))
+      pts.append(pya.DPoint(xpos + xarm, (Wch+1+armoffset*cidx) + yarm))
+      pts.append(pya.DPoint(xpos, Wch+1+armoffset*cidx))
+      pts.append(pya.DPoint(xpos, -(Wch+1+armoffset*cidx)))
+      pts.append(pya.DPoint(xpos + xarm, -(Wch+1+armoffset*cidx + yarm)))
+      xlastpos = xpos+xarm
+      ylastpos = -(Wch+1+armoffset*cidx + yarm)
+      self.cell.shapes(self.l3_layer).insert(pya.DPath(pts, Lc))
+      
+      # Generate channel etch boxes
+      if self.Wch &lt; 1.2:
+        self.cell.shapes(self.l5_layer).insert(pya.DBox(xpos-0.5,-1,xpos+0.5,1))
+        if contactidx &lt; numLchs:
+          self.cell.shapes(self.l5_layer).insert(pya.DBox(xpos+0.5,-Wchs[contactidx]/2,contactPositions[contactidx+1]-0.5,Wchs[contactidx]/2))
+      
+    # Define channel region
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l5_layer))
+    
+    # Define bottom gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-Lextent/2-5,-Wch-2,Lextent/2+5,Wch+2))
+    
+    # Define bounding box
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+    boundbox = pya.Region.new(pya.Box.new(49000,49000))
+    # boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l4_layer).insert(boundbox-channelregion)
+    self.cell.shapes(self.l7_layer).insert(pya.Region.new(pya.Box.new(1800000,1800000))-pya.Region.new(pya.Box.new(45000,45000)))
+
+    
+class UnderlappedDevice(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(UnderlappedDevice, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Gate Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "S/D Pad Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("Lg", self.TypeDouble, "Gate Length", default = 20.0)
+    self.param("Wg", self.TypeDouble, "Gate Width", default = 50.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 15.0)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 50.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 20.0)
+    self.param("Lunder", self.TypeDouble, "Underlap Length", default = 2.0)
+    self.param("PadSize", self.TypeDouble, "Pad Size", default = 100)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "UnderlappedDevice, Lch = %.12g um" % (self.Lg+2*self.Lunder)
+  
+  def produce_impl(self):
+    # Define gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2, -self.Wg/2, self.Lg/2, self.Wg/2))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.PadSize/2, -self.Wg/2-self.PadSize, self.PadSize/2, -self.Wg/2))
+    gateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l1_layer))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.PadSize/2+5, -self.Wg/2-self.PadSize+5, self.PadSize/2-5, -self.Wg/2-5))
+    
+    # Define contact region
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.Lunder), -self.Wsd/2+5, -self.Lg/2-self.Lunder, self.Wsd/2))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.Lunder+self.Lsd/2)-self.PadSize, self.Wsd/2, -self.Lg/2-self.Lunder-self.Lsd/2, self.Wsd/2+self.PadSize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.Lunder+self.Lsd/2)-self.PadSize+5, self.Wsd/2+5, -self.Lg/2-self.Lunder-self.Lsd+5, self.Wsd/2+self.PadSize-5))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.Lg/2+self.Lunder, -self.Wsd/2+5, self.Lg/2+self.Lunder+self.Lsd, self.Wsd/2))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.Lg/2+self.Lunder+self.Lsd/2, self.Wsd/2, self.Lg/2+self.Lunder+self.Lsd+self.PadSize+self.Lsd/2, self.Wsd/2+self.PadSize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(self.Lg/2+self.Lunder+self.Lsd/2+5, self.Wsd/2+5, self.Lg/2+self.Lunder+self.Lsd+self.PadSize+self.Lsd/2-5, self.Wsd/2+self.PadSize-5))
+    contactregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+
+    # Define channel region
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.Lunder), -self.Wch/2, self.Lg/2+self.Lsd/2+self.Lunder, self.Wch/2))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l4_layer))
+
+    # Define bounding box
+    boundaryregion  = gateregion + contactregion
+    boundbox = pya.Polygon.new(boundaryregion.bbox()) 
+    boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l5_layer).insert(boundbox)
+    
+class DualGateDevice(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(DualGateDevice, self).__init__()
+
+    # declare the parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Gate Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "S/D Pad Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Gate-All-Around Layer", default = pya.LayerInfo(18, 0))
+    self.param("l9", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(19, 0))
+    # self.param("Lg", self.TypeDouble, "Gate Length", default = 15.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 15.0)
+    self.param("Wg", self.TypeDouble, "Top Gate Width", default = 50.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 15.0)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 50.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 20.0)
+    self.param("Lunder", self.TypeDouble, "Over/Underlap Length", default = 3.0)
+    self.param("OverUnder", self.TypeDouble, "Overlap/Underlap? [-1,1]", default = -1.0)
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 100)
+    self.param("padbuf", self.TypeDouble, "Contact Pad Gap", default = 5)
+    self.param("GAA", self.TypeDouble, "Gate-All-Around?", default = 0)
+    self.param("BG", self.TypeDouble, "Bottom Gate?", default = 1.0)
+    self.param("TG", self.TypeDouble, "Top Gate?", default = 1.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "DualGateDevice, Lch = %.12g um" % (self.Lch)
+  
+  def produce_impl(self):
+    self.Lg = self.Lch
+    if abs(self.OverUnder) != 1:
+        raise Exception("Over/Underlap must be -1 or 1.")
+        
+    # Define bottom gate region
+    if self.BG &gt; 0:
+        self.cell.shapes(self.l0_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10), -self.Wch/2-5, self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10, self.Wch/2+5))
+        self.cell.shapes(self.l0_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+self.padsize+10), self.Wch/2-self.padsize+5, -(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10), self.Wch/2+5))
+        if self.GAA &gt; 0 and self.TG &gt; 0:
+           self.cell.shapes(self.l0_layer).insert(pya.DBox((self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10), -self.Wch/2-5, self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+30+60, self.Wch/2+5))
+           self.cell.shapes(self.l9_layer).insert(pya.DBox((self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+30+15),  -self.Wch/2, self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+30+55, self.Wch/2))
+        bgateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l0_layer))
+        self.cell.shapes(self.l6_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+self.padsize+5), self.Wch/2-self.padsize+10, -(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+15), self.Wch/2))
+    
+    # Define top gate region
+    if self.TG &gt; 0: 
+        self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2+self.OverUnder*self.Lunder, -self.Wg/2, self.Lg/2-self.OverUnder*self.Lunder, self.Wg/2))
+        self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2, -self.Wg/2-self.padsize, -self.Lg/2+self.Lsd+self.padsize, -self.Wg/2))
+        gateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l1_layer))
+        # self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.Lg/2+5, -self.Wg/2-95, -self.Lg/2+95, -self.Wg/2-5))
+        if self.GAA &gt; 0 and self.BG &gt; 0:
+          self.cell.shapes(self.l8_layer).insert(pya.DBox((self.Lg/2+self.Lsd+self.Lunder+30+15), -self.Wg/2-10, self.Lg/2+self.Lsd+self.Lunder+30+55, self.Wch/2+5))
+    
+    # Define contact region
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder), -self.Wsd/2+5, -self.Lch/2, self.Wsd/2+5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.OverUnder*self.Lunder)-self.padsize-self.padbuf, self.Wsd/2, -self.Lch/2-self.padbuf, self.Wsd/2+self.padsize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.OverUnder*self.Lunder)-self.padsize-self.padbuf+5, self.Wsd/2+5, -self.Lch/2-self.padbuf-5, self.Wsd/2+self.padsize-5))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.Lch/2, -self.Wsd/2+5, self.Lg/2+self.OverUnder*self.Lunder+self.Lsd, self.Wsd/2+5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.Lch/2+self.padbuf, self.Wsd/2, self.Lch/2+self.padsize+self.padbuf, self.Wsd/2+self.padsize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(self.Lch/2+self.padbuf+5, self.Wsd/2+5, self.Lch/2+self.padsize+self.padbuf-5, self.Wsd/2+self.padsize-5))
+    contactregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+
+    # Define channel region
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.Lunder), -self.Wch/2, self.Lg/2+self.Lsd+self.Lunder, self.Wch/2))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l4_layer))
+
+    # Define bounding box
+    # boundaryregion  = bgateregion + gateregion + contactregion
+    # boundbox = pya.Polygon.new(boundaryregion.bbox()) 
+    # boundbox.insert_hole(channelregion.bbox())
+    # self.cell.shapes(self.l5_layer).insert(boundbox)
+    
+class ScaledDGDevice(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledDGDevice, self).__init__()
+
+    # declare the parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Gate Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "S/D Pad Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Gate-All-Around Layer", default = pya.LayerInfo(18, 0))
+    self.param("l9", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(19, 0))
+    # self.param("Lg", self.TypeDouble, "Gate Length", default = 15.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 1)
+    self.param("Wg", self.TypeDouble, "Top Gate Width", default = 25.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 1.5)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 15.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 2)
+    self.param("Lunder", self.TypeDouble, "Over/Underlap Length", default = 3.0)
+    self.param("OverUnder", self.TypeDouble, "Overlap/Underlap? [-1,1]", default = -1.0)
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 75)
+    self.param("padbuf", self.TypeDouble, "Contact Pad Gap", default = 5)
+    self.param("GAA", self.TypeDouble, "Gate-All-Around?", default = 0)
+    self.param("BG", self.TypeDouble, "Bottom Gate?", default = 1.0)
+    self.param("TG", self.TypeDouble, "Top Gate?", default = 1.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "Scaled DG Device,Lch = %.12g,Wch = %.12g" % (self.Lch,self.Wch)
+  
+  def produce_impl(self):
+    self.Lg = self.Lch
+    if abs(self.OverUnder) != 1:
+        raise Exception("Over/Underlap must be -1 or 1.")
+        
+    # Define bottom gate region
+    if self.BG &gt; 0:
+        self.cell.shapes(self.l0_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10), -self.Wch/2-3, self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10, self.Wch/2+3))
+        self.cell.shapes(self.l0_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+self.padsize+10), self.Wch/2-self.padsize+3, -(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10), self.Wch/2+3))
+        if self.GAA &gt; 0 and self.TG &gt; 0:
+           self.cell.shapes(self.l0_layer).insert(pya.DBox((self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+10), -self.Wch/2-5, self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+30+60, self.Wch/2+5))
+           self.cell.shapes(self.l9_layer).insert(pya.DBox((self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+30+15),  -self.Wch/2, self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+30+55, self.Wch/2))
+        bgateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l0_layer))
+        self.cell.shapes(self.l6_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+self.padsize+5), self.Wch/2-self.padsize+10, -(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+15), self.Wch/2))
+    
+    # Define top gate region
+    if self.TG &gt; 0: 
+        self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2+self.OverUnder*self.Lunder, -self.Wg/2, self.Lg/2-self.OverUnder*self.Lunder, self.Wg/2))
+        self.cell.shapes(self.l1_layer).insert(pya.DPolygon([pya.DPoint(-self.Lg/2+self.OverUnder*self.Lunder, -self.Wg/2),pya.DPoint(-self.Lg/2+self.OverUnder*self.Lunder+20, -self.Wg/2),pya.DPoint(-self.Lg/2+self.OverUnder*self.Lunder+20, -self.Wg/2-20)]))
+        self.cell.shapes(self.l1_layer).insert(pya.DBox((-self.Lg/2+self.OverUnder*self.Lunder+20), -self.Wch/2-5-self.padsize, (-self.Lg/2+self.OverUnder*self.Lunder+20+self.padsize), -self.Wch/2-5))
+        gateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l1_layer))
+        # self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.Lg/2+5, -self.Wg/2-95, -self.Lg/2+95, -self.Wg/2-5))
+        if self.GAA &gt; 0 and self.BG &gt; 0:
+          self.cell.shapes(self.l8_layer).insert(pya.DBox((self.Lg/2+self.Lsd+self.Lunder+30+15), -self.Wg/2-10, self.Lg/2+self.Lsd+self.Lunder+30+55, self.Wch/2+5))
+    
+    # Define contact region
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.Lch/2+self.Lsd), -self.Wsd/2, -self.Lch/2, self.Wsd/2+self.Lsd))
+    self.cell.shapes(self.l3_layer).insert(pya.DPolygon([pya.DPoint(-self.Lch/2,self.Wsd/2),pya.DPoint(-self.Lch/2,self.Wsd/2+self.Lsd),\
+      pya.DPoint(-self.Lch/2-self.Lsd-10,self.Wsd/2+10), pya.DPoint(-self.Lch/2-self.Lsd-10,self.Wsd/2)]))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.OverUnder*self.Lunder)-self.padsize-self.padbuf, self.Wsd/2, -self.Lch/2-self.padbuf, self.Wsd/2+self.padsize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.OverUnder*self.Lunder)-self.padsize-self.padbuf+5, self.Wsd/2+5, -self.Lch/2-self.padbuf-5, self.Wsd/2+self.padsize-5))
+    #self.cell.shapes(self.l5_layer).insert(pya.DBox(-(self.Lg/2+self.Lsd/2+self.OverUnder*self.Lunder)-self.padsize-self.padbuf-5, self.Wsd/2-5, -self.Lch/2-self.padbuf+5, self.Wsd/2+self.padsize+5))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.Lch/2, -self.Wsd/2, self.Lch/2+self.Lsd, self.Wsd/2+self.Lsd))
+    self.cell.shapes(self.l3_layer).insert(pya.DPolygon([pya.DPoint(self.Lch/2,self.Wsd/2),pya.DPoint(self.Lch/2+self.Lsd+10,self.Wsd/2),\
+      pya.DPoint(self.Lch/2+self.Lsd+10,self.Wsd/2+10),pya.DPoint(self.Lch/2,self.Wsd/2+self.Lsd)]))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.Lch/2+self.padbuf, self.Wsd/2, self.Lch/2+self.padsize+self.padbuf, self.Wsd/2+self.padsize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(self.Lch/2+self.padbuf+5, self.Wsd/2+5, self.Lch/2+self.padsize+self.padbuf-5, self.Wsd/2+self.padsize-5))
+    #self.cell.shapes(self.l5_layer).insert(pya.DBox(self.Lch/2+self.padbuf-5, self.Wsd/2-5, self.Lch/2+self.padsize+self.padbuf+5, self.Wsd/2+self.padsize+5))
+    contactregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+    contactsbbox = pya.DBox(-(self.Lg/2+self.Lsd+self.OverUnder*self.Lunder+self.padsize+10)-2,  -self.Wch/2-5-self.padsize-2, (-self.Lg/2+self.OverUnder*self.Lunder+20+self.padsize)+2,self.Wsd/2+self.padsize+2)
+    contactsbbox = pya.Region.new(contactsbbox.to_itype(0.001))
+    
+    # Define channel region
+    channelbox = pya.DBox(-(self.Lg/2+self.Lsd/2), -self.Wch/2, self.Lg/2+self.Lsd/2, self.Wch/2)
+    anchorleft = pya.DBox(-(self.Lg/2+self.Lsd/2)-1, -self.Wch/2-2, -(self.Lg/2+self.Lsd/2)+1, self.Wch/2+2)
+    anchorright = pya.DBox((self.Lg/2+self.Lsd/2)-1, -self.Wch/2-2, (self.Lg/2+self.Lsd/2)+1, self.Wch/2+2)
+    self.cell.shapes(self.l4_layer).insert(channelbox)
+    self.cell.shapes(self.l4_layer).insert(anchorleft)
+    self.cell.shapes(self.l4_layer).insert(anchorright)
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l4_layer))
+    
+    self.cell.shapes(self.l5_layer).insert(contactsbbox-channelregion)
+
+class ScaledDGFETArray(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledDGFETArray, self).__init__()
+
+    # declare the parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Gate Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "S/D Pad Etch Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Gate-All-Around Layer", default = pya.LayerInfo(18, 0))
+    self.param("l9", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(19, 0))
+    # self.param("Lg", self.TypeDouble, "Gate Length", default = 15.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 1)
+    self.param("Wg", self.TypeDouble, "Top Gate Width", default = 25.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 5)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 15.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 2)
+    self.param("Lunder", self.TypeDouble, "Over/Underlap Length", default = 3.0)
+    self.param("OverUnder", self.TypeDouble, "Overlap/Underlap? [-1,1]", default = -1.0)
+    self.param("padsize", self.TypeDouble, "Pad Size", default = 75)
+    self.param("padbuf", self.TypeDouble, "Contact Pad Gap", default = 5)
+    self.param("GAA", self.TypeDouble, "Gate-All-Around?", default = 0)
+    self.param("BG", self.TypeDouble, "Bottom Gate?", default = 1.0)
+    self.param("TG", self.TypeDouble, "Top Gate?", default = 1.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "Scaled DGFET Array"
+  
+  def produce_impl(self):
+    widths = [2, 1, 0.75, 0.5, 0.3, 0.2, 0.1, 0.075, 0.05]
+    lengths = [2, 1, 0.75, 0.5, 0.3, 0.2, 0.1, 0.075, 0.05]
+    # Calculate extents of array
+    totalxsize = 200*(len(widths))/2
+    totalysize = 200*(len(widths))/2
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(totalxsize-10, totalysize-10, totalxsize+10, totalysize+10))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-totalxsize-10, totalysize-10, -totalxsize+10, totalysize+10))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-totalxsize-10, -totalysize-10, -totalxsize+10, -totalysize+10))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(totalxsize-10, -totalysize-10, totalxsize+10, -totalysize+10))
+    
+    for i in range(len(widths)):
+      for j in range(len(lengths)):
+        transx = 200*i*1000-200*(len(widths)-1)*1000/2
+        transy = 200*j*1000-200*(len(lengths)-1)*1000/2
+        params = {"l0":self.l0, "l1":self.l1, "l2":self.l2, "l3":self.l3, "l4":self.l4, "l5":self.l5, "l6":self.l6,"l7":self.l7,"l8":self.l8,"l9":self.l9,\
+          "Lch":lengths[j],"Wch":widths[i], "Lsd":self.Lsd,"Wsd":self.Wsd, "Wg":self.Wg, "Lunder":self.Lunder,\
+          "OverUnder":self.OverUnder, "padsize":self.padsize, "padbuf":self.padbuf, "GAA":self.GAA, "BG":self.BG, "TG":self.TG}
+        basicLib = pya.Library.library_by_name("DeviceLibrary")
+        rPath = basicLib.layout().pcell_declaration("Scaled DG Device")
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector(transx, -transy))))
+        
+        label = f'{chr(65+i)}{j+1} W{widths[i]}L{lengths[j]}'
+        params = {"text":label, "layer":self.l2, "mag":20}
+        basicLib = pya.Library.library_by_name("Basic")
+        rPath = basicLib.layout().pcell_declaration("TEXT")
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector(transx-75*1000, -(transy+100*1000)))))
+        
+ 
+
+class BasicDevice(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BasicDevice, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("Lg", self.TypeDouble, "Gate Length", default = 115.0)
+    self.param("Wg", self.TypeDouble, "Gate Width", default = 35.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 15.0)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 60.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 2.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 20.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BasicDevice, Lch = %.12g um" % (self.Lch)
+  
+  def produce_impl(self):
+    # Define gate region
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2, -self.Wch/2-5, self.Lg/2, self.Wch/2+5))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2-100, -50, -self.Lg/2, 50))
+    gateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l1_layer))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.Lg/2-95, -45, -self.Lg/2-5, 45))
+
+    # Define contact pad region
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-(self.Lch/2+self.Lsd),-(self.Wsd+self.Wg)/4-60, -self.Lch/2, -10))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-(self.Lch+self.Lsd)/2-50,-(self.Wsd+self.Wg)/4-150, -(self.Lch+self.Lsd)/2+50, -(self.Wsd+self.Wg)/4-50))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-(self.Lch+self.Lsd)/2-45,-(self.Wsd+self.Wg)/4-145, -(self.Lch+self.Lsd)/2+45, -(self.Wsd+self.Wg)/4-55))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox((self.Lch/2+self.Lsd), 10, self.Lch/2, (self.Wsd+self.Wg)/4+60))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox((self.Lch+self.Lsd)/2-50,(self.Wsd+self.Wg)/4+50, (self.Lch+self.Lsd)/2+50, (self.Wsd+self.Wg)/4+150))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox((self.Lch+self.Lsd)/2-45,(self.Wsd+self.Wg)/4+55, (self.Lch+self.Lsd)/2+45, (self.Wsd+self.Wg)/4+145))
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l2_layer))
+    
+    # Define contact region
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.Lch/2+self.Lsd), -self.Wch/2-10, -self.Lch/2, self.Wch/2+10))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.Lch/2, -self.Wch/2-10, (self.Lch/2+self.Lsd), self.Wch/2+10))
+    contactregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+
+    # Define channel region
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.Lch/2-self.Lsd-5, -self.Wch/2, self.Lch/2+self.Lsd+5, self.Wch/2))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l4_layer))
+
+    # Define bounding box
+    boundaryregion  = gateregion + padregion + contactregion
+    boundbox = pya.Polygon.new(boundaryregion.bbox()) 
+    boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l5_layer).insert(boundbox)
+    
+class BasicDeviceFixedPads(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BasicDeviceFixedPads, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Pad Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("Lg", self.TypeDouble, "Gate Length", default = 115.0)
+    self.param("Wg", self.TypeDouble, "Gate Width", default = 35.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 15.0)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 60.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 2.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 20.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BasicDeviceFixedPads, Lch = %.12g um" % (self.Lch)
+  
+  def produce_impl(self):
+    # Define gate region
+    print(pya.DBox(-self.Lg/2-200, -100, -self.Lg/2, 100))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.Lg/2-25, -self.Wch/2-5, self.Lg/2, self.Wch/2+5))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-257.2-25,-100,-57.5-25,100))
+    gateregion = pya.Region.new(self.cell.begin_shapes_rec(self.l1_layer))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-252.2-25,-95,-62.5-25,95))
+
+    # Define contact pad region
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-(self.Lch/2+self.Lsd),-(self.Wsd)/4-160, -self.Lch/2, -(self.Wsd)/4+self.Wch/2))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-32.5,-273.75,167.5,-73.75))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-28.5,-268.75,162.5,-78.75))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox((self.Lch/2+self.Lsd), (self.Wsd)/4-self.Wch/2, self.Lch/2, (self.Wsd)/4+60))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-32.5,73.75,167.5,273.75))
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-28.5,78.75,162.5,268.75))
+    padregion = pya.Region.new(self.cell.begin_shapes_rec(self.l2_layer))
+    
+    # Define contact region
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.Lch/2+self.Lsd), -self.Wch/2-5, -self.Lch/2, self.Wch/2+10))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.Lch/2, -self.Wch/2-10, (self.Lch/2+self.Lsd), self.Wch/2+5))
+    contactregion = pya.Region.new(self.cell.begin_shapes_rec(self.l3_layer))
+
+    # Define channel region
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.Lch/2-self.Lsd/2, -self.Wch/2, self.Lch/2+self.Lsd/2, self.Wch/2))
+    channelregion = pya.Region.new(self.cell.begin_shapes_rec(self.l4_layer))
+
+    # Define bounding box
+    boundaryregion  = gateregion + padregion + contactregion
+    boundbox = pya.Polygon.new(boundaryregion.bbox()) 
+    boundbox.insert_hole(channelregion.bbox())
+    self.cell.shapes(self.l5_layer).insert(boundbox)
+
+class StarFET(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(StarFET, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+    
+    self.param("R1", self.TypeDouble, "Outer Radius", default = 115.0)
+    self.param("R2", self.TypeDouble, "Inner Radius", default = 100.0)
+    self.param("numPts", self.TypeDouble, "Number of Path Maxima", default = 5.0)
+    self.param("cornerR", self.TypeDouble, "Radius of corner", default = 10.0)
+    
+    self.param("Lg", self.TypeDouble, "Gate Length", default = 45.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 15.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 2.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "RadialFET"
+  
+  def produce_impl(self):
+    # Calculate path of points that create polygon
+    anglestep = int(360/(2*self.numPts))
+    count = 0; 
+    pts = []
+    for angle in range(0, 360, anglestep):
+      radangle = math.radians(angle)
+      print(anglestep)
+      if (count%2)==0:
+        pts.append(pya.DPoint(self.R1 * math.cos(radangle), self.R1 * math.sin(radangle)))
+      else: 
+        pts.append(pya.DPoint(self.R2 * math.cos(radangle), self.R2 * math.sin(radangle)))
+      count = count + 1
+    param = {"layer" : self.l1, "radius" : self.cornerR, "width":self.Lg, "shape":pya.DPolygon(pts), "npoints" : 64}
+    basicLib =  pya.Library.library_by_name("Basic")
+    rPath = basicLib.layout().pcell_declaration("STROKED_POLYGON")
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), param)
+    self.cell.insert(pya.CellInstArray(pcell, pya.Trans(0, 0)))
+    param = {"layer" : self.l3, "radius" : self.cornerR, "width":(2*self.Lsd+self.Lch), "shape":pya.DPolygon(pts), "npoints" : 64}
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), param)
+    self.cell.insert(pya.CellInstArray(pcell, pya.Trans(0, 0)))
+    param = {"layer" : self.l4, "radius" : self.cornerR, "width":(2*self.Lsd+self.Lch+5), "shape":pya.DPolygon(pts), "npoints" : 64}
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), param)
+    self.cell.insert(pya.CellInstArray(pcell, pya.Trans(0, 0)))
+    param = {"layer" : self.l5, "radius" : self.cornerR, "width":self.Lch, "shape":pya.DPolygon(pts), "npoints" : 64}
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), param)
+    self.cell.insert(pya.CellInstArray(pcell, pya.Trans(0, 0)))
+    # Build path for contacts
+
+class SpiralFET(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(SpiralFET, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+    
+    self.param("R1", self.TypeDouble, "Constant", default = 2.0)
+    
+    self.param("Lg", self.TypeDouble, "Gate Length", default = 45.0)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 15.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 2.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "RadialFET"
+  
+  def produce_impl(self):
+    # Calculate path of points that create polygon
+    count = 0
+    pts = []
+    for angle in range(1500, 36000):
+      radangle = math.radians(angle/10)
+      pts.append(pya.DPoint(self.R1 * angle*0.1*math.cos(radangle), self.R1 * angle*0.1*math.sin(radangle)))
+    self.cell.shapes(self.l1_layer).insert(pya.DPath(pts, 2*self.Lsd+self.Lch+5))
+
+    # Build path for contacts
+    
+class CombFET(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(CombFET, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "Via Layer", default = pya.LayerInfo(16, 0))
+    self.param("l7", self.TypeLayer, "Gate Pad Layer", default = pya.LayerInfo(17, 0))
+    self.param("l8", self.TypeLayer, "Pad Etch Layer", default = pya.LayerInfo(18, 0))
+    
+    self.param("Lover", self.TypeDouble, "Gate Overlap", default = 5)
+    self.param("Lsd", self.TypeDouble, "Contact Length", default = 10.0)
+    self.param("Wsd", self.TypeDouble, "Contact Width", default = 15.0)
+    self.param("Lch", self.TypeDouble, "Channel Length", default = 2.0)
+    self.param("Wch", self.TypeDouble, "Channel Width", default = 10.0)
+    self.param("W", self.TypeDouble, "Device Width", default = 100.0)
+    self.param("Pitch", self.TypeDouble, "GSG Probe Pitch", default = 100.0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "CombFET(W = %.12g, Lch = %.12g)" % (self.W, self.Lch)
+  
+  def produce_impl(self):
+    # Contact layer
+    # Calculate number of channels needed
+    numchannels = math.floor(self.W/self.Wch)
+    numbars = numchannels + 1
+    if numbars % 2 == 0:
+      raise Exception("Error: No GSG on Drain")
+    elif self.Wsd &lt; self.Wch:
+      raise Exception("Error: Wch is greater than Wsd.")
+    for bar in range(numbars):
+      xbot = -(math.floor(numbars/2)*self.Lsd+math.floor(numbars/2)*self.Lch+self.Lsd/2)+bar*(self.Lsd+self.Lch)
+      xtop = xbot + self.Lsd
+      # Contacts
+      self.cell.shapes(self.l3_layer).insert(pya.DBox(xbot,-self.Wsd/2, xtop, self.Wsd/2))
+      # Contact vias to leads
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(xbot+self.Lsd/5,-self.Wsd/3, xtop-self.Lsd/5, self.Wsd/3))
+      # Gate
+      if bar != numbars-1:
+        self.cell.shapes(self.l1_layer).insert(pya.DBox(xtop-self.Lover,-self.Wsd/2-5, xtop+self.Lch+self.Lover, self.Wsd+15))
+      # Contact leads
+      if bar % 2 == 0:
+        # Source contact lead
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(xbot+self.Lsd/4,-self.Wsd/2, xbot+3*self.Lsd/4, self.Wsd))
+      else:
+        # Drain contact lead
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(xbot+self.Lsd/4,-(self.Wsd+self.Wsd/1.5)/2, xbot+3*self.Lsd/4,self.Wsd/2))
+    
+    # Large pad layer
+    xbot = -(math.floor(numbars/2)*self.Lsd+math.floor(numbars/2)*self.Lch+self.Lsd/2)
+    xbarl = xbot+self.Lsd/5-self.Lch-50
+    xbaru = xbot+numbars*(self.Lsd+self.Lch)-self.Lch+50
+    # Source/ground pads
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(xbarl, self.Wsd/1.5,xbaru, self.Wsd))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(xbarl,-self.Wsd-80,xbot, self.Wsd+130))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(xbot+bar*(self.Lsd+self.Lch)+self.Lsd, -self.Wsd-80,xbaru, self.Wsd+130))
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(xbarl,-self.Wsd-80,-25-self.Pitch/2, -self.Wsd-30))
+    self.cell.shapes(self.l8_layer).insert(pya.DBox(-20-self.Pitch, -self.Wsd-75,20-self.Pitch, -self.Wsd-35))
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(xbarl,self.Wsd+80,-25-self.Pitch/2, self.Wsd+130))
+    self.cell.shapes(self.l8_layer).insert(pya.DBox(-20-self.Pitch, self.Wsd+85,20-self.Pitch, self.Wsd+125))
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(25+self.Pitch/2,-self.Wsd-80,xbaru, -self.Wsd-30))
+    self.cell.shapes(self.l8_layer).insert(pya.DBox(-20+self.Pitch, -self.Wsd-75,20+self.Pitch, -self.Wsd-35))
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(25+self.Pitch/2,self.Wsd+80,xbaru, self.Wsd+130))
+    self.cell.shapes(self.l8_layer).insert(pya.DBox(-20+self.Pitch, self.Wsd+85,20+self.Pitch, self.Wsd+125))
+    
+    # Drain pads
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(xbot+(self.Lsd+self.Lch)+self.Lsd/4,-self.Wsd, xbot+(bar)*(self.Lsd+self.Lch)-self.Lch-self.Lsd/4, -self.Wsd/1.5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-25, -self.Wsd-80, 25, -self.Wsd))
+    self.cell.shapes(self.l8_layer).insert(pya.DBox(-20, -self.Wsd-75, 20, -self.Wsd-35))
+    # Gate pads
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(xbot+self.Lsd-0.5, self.Wsd+10,xbot+(bar-1)*(self.Lsd+self.Lch)+self.Lsd+self.Lch+0.5, self.Wsd+30))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-25, self.Wsd+30, 25, self.Wsd+130))
+    self.cell.shapes(self.l8_layer).insert(pya.DBox(-20, self.Wsd+85, 20, self.Wsd+125))
+      
+    # Channel layer
+    xbot = -(math.floor(numbars/2)*self.Lsd+math.floor(numbars/2)*self.Lch+self.Lsd/2)+self.Lsd/2
+    xtop = (math.floor(numbars/2)*self.Lsd+math.floor(numbars/2)*self.Lch+self.Lsd/2)-self.Lsd/2
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(xbot,-self.Wch/2, xtop, self.Wch/2))
+    
+
+class Devices(pya.Library):
+
+  def __init__(self):
+  
+    # TODO: change the description
+    self.description = "Device Structures"
+    
+    # register the PCell declarations
+    # TODO: change the names
+    self.layout().register_pcell("Standard Device", BasicDevice())
+    self.layout().register_pcell("Standard Device Fixed Pads", BasicDeviceFixedPads())
+    self.layout().register_pcell("Underlapped Device", UnderlappedDevice())
+    self.layout().register_pcell("Dual-Gate Device", DualGateDevice())
+    self.layout().register_pcell("Scaled DG Device", ScaledDGDevice())
+    self.layout().register_pcell("Scaled DGFET Array", ScaledDGFETArray())
+    self.layout().register_pcell("Basic Scaled TLM", BasicScaledTLM())
+    self.layout().register_pcell("Scaled TLM 2", ScaledTLM2())
+    self.layout().register_pcell("EBIC TLM", EBIC_TLM())
+    self.layout().register_pcell("NAND TLM", NANDTLM())
+    self.layout().register_pcell("Comb FET", CombFET())
+    self.layout().register_pcell("Cloverleaf vdP Resistivity", VanDerPauwRes())
+    self.layout().register_pcell("Two-Layer Short Test", ShortTest())
+    # self.layout().register_pcell("Star FET", StarFET())
+    # self.layout().register_pcell("Spiral FET", SpiralFET())
+    
+    
+    # register our library with the name "PCellLib"
+    # TODO: change the library name
+    self.register("DeviceLibrary")
+    
+# instantiate and register the library
+# TODO: change the library name
+Devices()
+
+</text>
+</klayout-macro>

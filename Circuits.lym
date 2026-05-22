@@ -1,0 +1,988 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description/>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>true</autorun>
+ <autorun-early>false</autorun-early>
+ <priority>0</priority>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path/>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># $autorun
+# $show-in-menu
+import pya
+import math
+
+class Inv2TTG(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(Inv2TTG, self).__init__()
+    
+    # Parameters
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(15, 0))
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 20)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 4)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 20)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 10)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "2T Inverter(Load%.12g/%.12g,Drive%.12g/%.12g)" % (self.loadW, self.loadL, self.driveW, self.driveL)
+  
+  def produce_impl(self):
+    devicesephalfdist = 50
+    centerx = self.driveL/2+10 # Top-right corner of drive channel
+    
+    # Channel 
+    drivechannelx = centerx-self.driveL-20
+    loadchannelx = centerx-self.loadL-20
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(drivechannelx, devicesephalfdist, centerx,  devicesephalfdist+self.driveW))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(loadchannelx, -devicesephalfdist-self.loadW, centerx, -devicesephalfdist))
+    
+    # Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(centerx-10, -devicesephalfdist-self.driveW-5, centerx+5,  devicesephalfdist+self.driveW+5)) # Vout
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(drivechannelx-5, devicesephalfdist-5, drivechannelx+10,  devicesephalfdist+self.driveW+5)) # VDD
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(loadchannelx-5, -devicesephalfdist-self.loadW-5, loadchannelx+10,  -devicesephalfdist+5)) # GND
+    
+    # Pads
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(centerx, -devicesephalfdist, centerx+100, devicesephalfdist)) # Vout
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(centerx+5, -devicesephalfdist+5, centerx+95, devicesephalfdist-5)) # Vout
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(drivechannelx-100, devicesephalfdist-25, drivechannelx,  devicesephalfdist+75)) # VDD
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(drivechannelx-95, devicesephalfdist-20, drivechannelx-5,  devicesephalfdist+70)) # VDD
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(loadchannelx-100, -devicesephalfdist-75, loadchannelx,  -devicesephalfdist+25)) # GND
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(loadchannelx-95, -devicesephalfdist-70, loadchannelx-5,  -devicesephalfdist+20)) # GND
+    
+    # Gates
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.driveL/2-self.overlap, devicesephalfdist-5, self.driveL/2+self.overlap,  devicesephalfdist+self.driveW+105)) # Vin
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(self.driveL/2+self.overlap, devicesephalfdist+self.driveW+10, self.driveL/2+self.overlap+100,  devicesephalfdist+self.driveW+105))
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(loadchannelx+10-self.overlap, -devicesephalfdist-self.loadW-55, centerx-10+self.overlap,  -devicesephalfdist+5)) # Vout
+    
+    # Via line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(loadchannelx+10-self.overlap, -devicesephalfdist-self.loadW-55, centerx-10+self.overlap+25,  -devicesephalfdist-self.loadW-35))
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(centerx-10+self.overlap+25, -devicesephalfdist-self.loadW-55, centerx-10+self.overlap+50, -devicesephalfdist+15))
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(loadchannelx+10-self.overlap, -devicesephalfdist-self.loadW-55, centerx-10+self.overlap+25,  -devicesephalfdist-self.loadW-35))
+    
+class Inv2TDGLoad(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(Inv2TDGLoad, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("driveWeff", self.TypeDouble, "Drive Channel Effective Width (um)", default = 20)
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 10)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 4)
+    self.param("Lcontact", self.TypeDouble, "Drive Contact Length (um)", default = 10)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 20)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 10)
+    self.param("loadsepdist", self.TypeDouble, "Load/Drive Separation (um)", default = 50)
+    self.param("padsize", self.TypeDouble, "Pad Size (um)", default = 80)
+    self.param("dgdrive", self.TypeDouble, "DG Drive?", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "2T Inverter(Load%.12g/%.12g,Drive%.12g/%.12g)" % (self.loadW, self.loadL, self.driveWeff, self.driveL)
+  
+  def produce_impl(self):
+    # Origin = leftmost contact, mid-drive channel
+    numspaces = int(self.driveWeff/self.driveW)
+    numlines = numspaces + 1
+    
+    # Drive transistor channel
+    contactendpt = numspaces*self.driveL + numlines*self.Lcontact# Calculate endpoint
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-5, -self.driveW/2, contactendpt+5, self.driveW/2))
+    
+    # Drive transistor top-gate
+    padopensize = self.padsize-10
+    contactendpt = numspaces*self.driveL + numlines*self.Lcontact# Calculate endpoint
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-50, -self.driveW/2-5, contactendpt+15, self.driveW/2+5))
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(contactendpt+15, -self.padsize/2, contactendpt+15+self.padsize, self.padsize/2)) # Pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(contactendpt+20, -padopensize/2, contactendpt+20+padopensize, padopensize/2)) # Pad
+    if self.dgdrive &gt; 0:
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-10, -self.driveW/2-5, contactendpt+15, self.driveW/2+5)) # Top gate
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(-48, -self.driveW/2-3, -20, self.driveW/2+3)) # Via etch
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-50, -self.driveW/2-5, 0, self.driveW/2+5)) # Via fill
+ 
+    # Drive transistor contacts
+    contactW = 20
+    for c in range(numlines):
+      contactstart = c*(self.Lcontact+self.driveL)
+      if c%2 == 0: # Contact goes above channel
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(contactstart, -self.driveW/2-10, contactstart+self.Lcontact, self.driveW/2+contactW))
+      else: # Contact goes below channel
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(contactstart, -self.driveW/2-contactW, contactstart+self.Lcontact, self.driveW/2+10))
+    
+    # Contact shorts
+    shortW = self.loadW+10
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(0, self.driveW/2+contactW, contactendpt, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(0, -self.driveW/2-contactW-shortW, contactendpt, -self.driveW/2-contactW))
+    
+    # Contact pads
+    padcenter = contactendpt/2
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(padcenter-self.padsize/2, self.driveW/2+contactW+shortW, padcenter+self.padsize/2, self.driveW/2+contactW+shortW+self.padsize))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(padcenter-self.padsize/2, -self.driveW/2-contactW-shortW-self.padsize, padcenter+self.padsize/2, -self.driveW/2-contactW-shortW))
+    
+    # Contact pad windows
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, self.driveW/2+contactW+shortW+5, padcenter+self.padsize/2-5, self.driveW/2+contactW+shortW+self.padsize-5))
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, -self.driveW/2-contactW-shortW-self.padsize+5, padcenter+self.padsize/2-5, -self.driveW/2-contactW-shortW-5))
+    
+    # Load transistor contacts
+    loadcentery = self.driveW/2+contactW + shortW/2 # Center of top contact short
+    loadsepdist = self.loadsepdist # Separation distance from top contact short to load contact, must be &gt; 10
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist, self.driveW/2+contactW, 0, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-25, self.driveW/2+contactW, -loadsepdist-self.loadL, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-25-self.padsize, loadcentery+shortW/2-self.padsize, -loadsepdist-self.loadL-25, loadcentery+shortW/2)) # Pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-loadsepdist-self.loadL-20-self.padsize, loadcentery+shortW/2-self.padsize+5, -loadsepdist-self.loadL-30, loadcentery+shortW/2-5))
+    
+    # Load transistor channel
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-loadsepdist-self.loadL-5, loadcentery-self.loadW/2, -loadsepdist+5, loadcentery+self.loadW/2))
+    
+    # Load transistor TG
+    if self.dgdrive &gt; 0:
+      self.cell.shapes(self.l4_layer).insert(pya.DBox(5, self.driveW/2+contactW+5, contactendpt-5, self.driveW/2+contactW+shortW-5)) # Via etch
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, loadcentery-self.loadW/2-5, -loadsepdist+10, loadcentery+self.loadW/2+5)) # TG
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW+5, contactendpt-5, self.driveW/2+contactW+shortW-5)) # Via metal line
+    else: 
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-10, self.driveW/2+contactW+shortW+20, padcenter-35, self.driveW/2+contactW+shortW+40)) # Vgs/Vout short
+    
+    # Load transistor BG
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+15)) # BG
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-loadsepdist+10-self.padsize, self.driveW/2+contactW+shortW+15, -loadsepdist+10, self.driveW/2+contactW+shortW+15+self.padsize)) # BG Pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-loadsepdist+15-self.padsize, self.driveW/2+contactW+shortW+20, -loadsepdist+5, self.driveW/2+contactW+shortW+15+self.padsize-5)) # BG Pad Open
+    
+class Inv2TDGDrive(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(Inv2TDGDrive, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("driveWeff", self.TypeDouble, "Drive Channel Effective Width (um)", default = 20)
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 10)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 4)
+    self.param("Lcontact", self.TypeDouble, "Drive Contact Length (um)", default = 10)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 20)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 10)
+    self.param("padsize", self.TypeDouble, "Pad Size (um)", default = 80)
+    self.param("loadsepdist", self.TypeDouble, "Load/Drive Separation", default = 50)
+    self.param("dgload", self.TypeDouble, "DG Load?", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "2T Inverter(Load%.12g/%.12g,Drive%.12g/%.12g)" % (self.loadW, self.loadL, self.driveWeff, self.driveL)
+  
+  def produce_impl(self):
+    # Origin = leftmost contact, mid-drive channel
+    numspaces = int(self.driveWeff/self.driveW)
+    numlines = numspaces + 1
+    
+    # Drive transistor channel
+    contactendpt = numspaces*self.driveL + numlines*self.Lcontact# Calculate endpoint
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-5, -self.driveW/2, contactendpt+5, self.driveW/2))
+    
+    # Drive transistor top-gate
+    contactendpt = numspaces*self.driveL + numlines*self.Lcontact# Calculate endpoint
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-10, -self.driveW/2-5, contactendpt+15, self.driveW/2+5))
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(contactendpt+15, -self.padsize/2, contactendpt+15+self.padsize, self.padsize/2)) # Pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(contactendpt+20, -self.padsize/2+5, contactendpt+10+self.padsize, self.padsize/2-5)) # Pad
+    
+    driveTGpadoffset = 20
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-15-driveTGpadoffset, -self.driveW/2-5, contactendpt+15, self.driveW/2+5)) # Top gate
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-15-driveTGpadoffset-self.padsize, self.driveW/2-self.padsize+5, -15-driveTGpadoffset, self.driveW/2+5)) # Top gate
+ 
+    # Drive transistor contacts
+    contactW = 20
+    for c in range(numlines):
+      contactstart = c*(self.Lcontact+self.driveL)
+      if c%2 == 0: # Contact goes above channel
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(contactstart, -self.driveW/2-10, contactstart+self.Lcontact, self.driveW/2+contactW))
+      else: # Contact goes below channel
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(contactstart, -self.driveW/2-contactW, contactstart+self.Lcontact, self.driveW/2+10))
+    
+    # Contact shorts
+    shortW = self.loadW+10
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(0, self.driveW/2+contactW, contactendpt, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(0, -self.driveW/2-contactW-shortW, contactendpt, -self.driveW/2-contactW))
+    
+    # Contact pads
+    padcenter = contactendpt/2
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(padcenter-self.padsize/2, self.driveW/2+contactW+shortW, padcenter+self.padsize/2, self.driveW/2+contactW+shortW+self.padsize))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(padcenter-self.padsize/2, -self.driveW/2-contactW-shortW-self.padsize, padcenter+self.padsize/2, -self.driveW/2-contactW-shortW))
+    
+    # Contact pad windows
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, self.driveW/2+contactW+shortW+5, padcenter+self.padsize/2-5, self.driveW/2+contactW+shortW+self.padsize-5))
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, -self.driveW/2-contactW-shortW-self.padsize+5, padcenter+self.padsize/2-5, -self.driveW/2-contactW-shortW-5))
+    
+    # Load transistor contacts
+    loadcentery = self.driveW/2+contactW + shortW/2 # Center of top contact short
+    loadsepdist = self.loadsepdist # Separation distance from top contact short to load contact, must be &gt; 10
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist, self.driveW/2+contactW, 0, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-25, self.driveW/2+contactW, -loadsepdist-self.loadL, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-25-self.padsize, self.driveW/2+contactW, -loadsepdist-self.loadL-25, self.driveW/2+contactW+self.padsize)) # Vdd Pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-loadsepdist-self.loadL-20-self.padsize, self.driveW/2+contactW+5, -loadsepdist-self.loadL-30, self.driveW/2+contactW+self.padsize-5))
+    
+    # Load transistor channel
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-loadsepdist-self.loadL-5, loadcentery-self.loadW/2, -loadsepdist+5, loadcentery+self.loadW/2))
+    
+    # Load transistor TG
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(5, self.driveW/2+contactW+5, contactendpt-5, self.driveW/2+contactW+shortW-5)) # Via etch
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, loadcentery-self.loadW/2-5, -loadsepdist+10, loadcentery+self.loadW/2+5)) # TG
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW+5, contactendpt-5, self.driveW/2+contactW+shortW-5)) # Via metal line
+    
+    # Load transistor BG
+    if self.dgload &gt; 0:
+      self.cell.shapes(self.l0_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+30)) # BG
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(-loadsepdist-self.loadL-5, self.driveW/2+contactW+shortW+5, -loadsepdist+5, self.driveW/2+contactW+shortW+25)) # BG via hole
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+30)) # BG/TG via line
+ 
+class InvPDTG(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(InvPDTG, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 20)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 4)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 20)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 10)
+    self.param("pullupW", self.TypeDouble, "Pullup Channel Width (um)", default = 20)
+    self.param("pullupL", self.TypeDouble, "Pullup Channel Length (um)", default = 4)
+    self.param("pulldownW", self.TypeDouble, "Pulldown Channel Width (um)", default = 20)
+    self.param("pulldownL", self.TypeDouble, "Pulldown Channel Length (um)", default = 10)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 1)
+    self.param("contactL", self.TypeDouble, "Contact Length (um)", default = 15)
+    self.param("dg", self.TypeDouble, "Dual Gate? [Y/N]", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "Pseudo-D Inverter(Load%.12g/%.12g,Drive%.12g/%.12g,PU%.12g/%.12g,PD%.12g/%.12g)" % (self.loadW, self.loadL, self.driveW, self.driveL, self.pullupW, self.pullupL, self.pulldownW, self.pulldownL)
+  
+  def produce_impl(self):
+    drivex = 0
+    drivey = 0
+    
+    # Channel
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-(self.contactL/2+self.driveL+self.contactL/2), -self.driveW/2, self.contactL/2+self.pulldownL+self.contactL/2, self.driveW/2)) # Drive
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-self.contactL-self.driveL-15-self.loadL, self.driveW/2+45-self.loadW, -self.contactL-self.driveL, self.driveW/2+45)) # Load
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(self.contactL+self.pulldownL, self.driveW/2+45-self.pullupW, self.contactL+self.pulldownL+self.pullupL+self.contactL, self.pulldownW/2+45)) # Pullup
+    
+    # Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.contactL/2, -self.driveW/2-self.contactL-100, self.contactL/2, self.driveW/2+5)) # GND
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-100+self.contactL/2, -self.driveW/2-self.contactL-100, self.contactL/2, -self.driveW/2-self.contactL-10)) # GND
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-95+self.contactL/2, -self.driveW/2-self.contactL-95, self.contactL/2-5, -self.driveW/2-self.contactL-15)) # GND
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.contactL/2+self.pulldownL, -self.driveW/2-15, self.contactL/2+self.pulldownL+self.contactL, self.driveW/2+50)) # Vout
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.contactL+self.pulldownL, -self.driveW/2-70, self.contactL/2+self.pulldownL+self.contactL+100, self.driveW/2+10)) # Vout
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.contactL+self.pulldownL+10, -self.driveW/2-65, self.contactL/2+self.pulldownL+self.contactL+95, self.driveW/2+5)) # Vout
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.contactL/2-self.driveL-self.contactL, -self.driveW/2-15, -self.contactL/2-self.driveL, self.driveW/2+50)) # Vim
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.contactL-self.driveL, self.driveW/2+40-self.driveW, self.contactL/2, self.driveW/2+50)) # Vim
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.contactL-self.driveL-3*self.contactL/2-self.loadL, self.driveW/2+40-self.loadW, -self.contactL-self.driveL-self.contactL/2-self.loadL, self.driveW/2+150)) # Vss
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.contactL-self.driveL-3*self.contactL/2-self.loadL-90, self.driveW/2+70-self.loadW,-self.contactL-self.driveL-self.contactL/2-self.loadL, self.driveW/2+150)) # Vss
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.contactL-self.driveL-3*self.contactL/2-self.loadL-85, self.driveW/2+75-self.loadW,-self.contactL-self.driveL-self.contactL/2-self.loadL-5, self.driveW/2+145)) # Vss
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.contactL+self.pulldownL+self.contactL/2+self.pullupL, self.driveW/2+40-self.pulldownW, self.contactL+self.pulldownL+3*self.contactL/2+self.pullupL, self.driveW/2+150)) # Vdd
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.contactL+self.pulldownL+3*self.contactL/2+self.pullupL, self.driveW/2+70-self.pulldownW, self.contactL+self.pulldownL+3*self.contactL/2+self.pullupL+85, self.driveW/2+150)) # Vdd
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.contactL+self.pulldownL+3*self.contactL/2+self.pullupL-10, self.driveW/2+75-self.pulldownW, self.contactL+self.pulldownL+3*self.contactL/2+self.pullupL+80, self.driveW/2+145)) # Vdd
+    
+    # Pads
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.contactL/2, self.driveW/2+40-self.driveW, self.contactL/2, self.driveW/2+50)) # Via hole    
+    
+    # Bottom gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.contactL-self.driveL-15-self.loadL-5, self.driveW/2+45-self.loadW-5, -self.contactL-self.driveL+5, self.driveW/2+50)) # Load
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.contactL-self.driveL, self.driveW/2+45-self.loadW-5, -self.contactL-self.driveL+5, self.driveW/2+100)) # Load
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.contactL-self.driveL-30, self.driveW/2+40-self.driveW+55, -self.contactL-self.driveL+55, self.driveW/2+40-self.driveW+155)) # Load
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(self.contactL+self.pulldownL-5, self.driveW/2+45-self.pullupW-5, self.contactL+self.pulldownL+self.pullupL+self.contactL+5, self.pulldownW/2+50)) # Pullup
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(self.contactL+self.pulldownL-5, self.driveW/2+45-self.pullupW-5, self.contactL+self.pulldownL, self.pulldownW/2+100)) # Pullup
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.contactL-self.driveL-25, self.driveW/2+40-self.driveW+60, -self.contactL-self.driveL+50, self.driveW/2+40-self.driveW+150)) # Load
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-(self.contactL/2+self.driveL+self.contactL/2+50), -self.driveW/2-5, self.contactL/2+self.pulldownL+self.contactL/2+5, self.driveW/2+5)) # Drive
+     
+    # Via line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-self.contactL/2, self.driveW/2+40-self.driveW, self.contactL/2, self.driveW/2+40-self.driveW+35)) # Via metal
+    
+    # Top gate
+    if self.dg &gt; 0:
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(self.contactL/2+self.pulldownL+self.contactL-self.overlap, self.driveW/2+40-self.driveW, self.contactL/2+self.pulldownL+self.contactL+self.pullupL+self.overlap, self.driveW/2+40-self.driveW+50)) # Vdd
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-(self.contactL/2+self.driveL+self.contactL+self.loadL+self.overlap), self.driveW/2+40-self.driveW, -(self.contactL/2+self.driveL+self.contactL-self.overlap), self.driveW/2+40-self.driveW+50)) # Vss  
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-(self.contactL/2+self.driveL+self.contactL-self.overlap), self.driveW/2+40-self.driveW+35, self.contactL/2+self.pulldownL+self.contactL+self.pullupL+self.overlap, self.driveW/2+40-self.driveW+50)) # Vdd-Vss short
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.contactL/2, self.driveW/2+50, self.contactL/2, self.driveW/2+40-self.driveW+50)) # Via finger
+    
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-(self.driveL+self.contactL/2)-self.overlap, -self.driveW/2-20, -self.contactL/2+self.overlap, self.driveW/2+15))# Drive
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(self.contactL/2-self.overlap, -self.driveW/2-15, self.contactL/2+self.pulldownL+self.overlap, self.driveW/2+15))# Pulldown
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.contactL/2, self.driveW/2+10, self.contactL/2, self.driveW/2+15))# Drive-Pulldown Short
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-170, -30, -80, 55)) # Vin pad
+      self.cell.shapes(self.l1_layer).insert(pya.DBox(-80, -30, -(self.driveL+self.contactL/2)-self.overlap, -25)) # Vin pad
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(-(self.contactL/2+self.driveL+self.contactL/2+45), -self.driveW/2-3, -(self.contactL/2+self.driveL+self.contactL/2+25), self.driveW/2+3)) # Drive
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-(self.contactL/2+self.driveL+self.contactL/2+100), -self.driveW/2-5, -(self.contactL/2+self.driveL+self.contactL/2+20), self.driveW/2+5)) # Drive
+
+    else: 
+      self.cell.shapes(self.l0_layer).insert(pya.DBox(-165, -30, -75, 55)) # Vin pad
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(-160, -25, -80, 50)) # Vin pad
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-self.contactL/2, self.driveW/2+40-self.driveW+35, self.contactL/2, self.driveW/2+40-self.driveW+65)) # Via metal
+    
+class GainCell(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(GainCell, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l7", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("writeW", self.TypeDouble, "Write Channel Width (um)", default = 20)
+    self.param("writeL", self.TypeDouble, "Write Channel Length (um)", default = 4)
+    self.param("readW", self.TypeDouble, "Read Channel Width (um)", default = 20)
+    self.param("readL", self.TypeDouble, "Read Channel Length (um)", default = 10)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "Gain Cell(Write %.12g/%.12g, Read %.12g/%.12g)" % (self.writeW, self.writeL, self.readW, self.readL)
+  
+  def produce_impl(self):
+    readcenter = 60
+    
+    # Channel
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-self.writeL/2-10, -self.writeW/2, self.writeL/2+10, self.writeW/2))
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(readcenter-self.readW/2, -self.readL/2-10, readcenter+self.readW/2, self.readL/2+10))
+    
+    # Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.writeL/2-15, -self.writeW/2-5, -self.writeL/2, self.writeW/2+35))# Write word line
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-self.writeL/2-75, self.writeW/2+20, -self.writeL/2+25, self.writeW/2+120))# Write word line
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.writeL/2-70, self.writeW/2+25, -self.writeL/2+20, self.writeW/2+115))# Write word line pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.writeL/2, -self.writeW/2-5, self.writeL/2+30, self.writeW/2+5)) # Write bit line
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.writeL/2+15, -self.writeW/2-5, self.writeL/2+30, self.writeW/2+5))# Via hole
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-25, readcenter+self.readW/2+5, -self.readL/2)) # GND
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-120, readcenter+self.readW/2+75, -self.readL/2-20)) # GND pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(readcenter-self.readW/2, -self.readL/2-115, readcenter+self.readW/2+70, -self.readL/2-25)) # GND via pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter-self.readW/2-5, self.readL/2, readcenter+self.readW/2+5, self.readL/2+25)) # Read line
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(readcenter-self.readW/2-5, self.readL/2+20, readcenter+self.readW/2+75, self.readL/2+120)) # Read line pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(readcenter-self.readW/2, self.readL/2+25, readcenter+self.readW/2+70, self.readL/2+115)) # Read line via pad
+    
+    # Gates
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.writeL/2-self.overlap, -self.writeW/2-115, self.writeL/2+self.overlap, self.writeW/2+5)) # Write gate
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(self.writeL/2+self.overlap-90, -self.writeW/2-200, self.writeL/2+self.overlap+10, -self.writeW/2-110)) # Write gate pad
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.writeL/2-15, -self.writeW/2-5, self.writeL/2+13, self.writeW/2+5)) # Write back gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.writeL/2-15, -self.writeW/2-10, self.writeL/2+self.overlap-12, -self.writeW/2-5)) # Write back gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(self.writeL/2+self.overlap-105, -self.writeW/2-100, self.writeL/2+self.overlap-12, -self.writeW/2-10)) # Write back gate pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(self.writeL/2+self.overlap-100, -self.writeW/2-95, self.writeL/2+self.overlap-17, -self.writeW/2-15)) # Write back gate pad
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-self.overlap, readcenter+self.readW/2+5, self.readL/2+self.overlap)) # Read gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-12, readcenter+self.readW/2+25, self.readL/2+12)) # Read back gate
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(readcenter+self.readW/2+10, -self.readL/2-8, readcenter+self.readW/2+20, self.readL/2+8)) # BG/TG via hole
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(readcenter+self.readW/2+4, -self.readL/2-8, readcenter+self.readW/2+22, self.readL/2+8)) # BG/TG via line
+    #self.cell.shapes(self.l5_layer).insert(pya.DBox(readcenter+self.readW/2+10, -self.readL/2-10, readcenter+self.readW/2+20, self.readL/2+10)) # BG/TG via line
+    
+    # Via line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(self.writeL/2+15,-1 -self.readL/2-self.overlap, readcenter+self.readW/2+5, self.readL/2+self.overlap))
+
+class ScaledGainCell(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledGainCell, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l7", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(17, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("l8", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(18, 0))
+    self.param("writeW", self.TypeDouble, "Write Channel Width (um)", default = 5)
+    self.param("writeL", self.TypeDouble, "Write Channel Length (um)", default = 0.5)
+    self.param("readW", self.TypeDouble, "Read Channel Width (um)", default = 5)
+    self.param("readL", self.TypeDouble, "Read Channel Length (um)", default = 0.5)
+    self.param("Lsd", self.TypeDouble, "Contact Length (um)", default = 1.5)
+    self.param("padsize", self.TypeDouble, "Pad Size(um)", default = 75)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 2)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "GainCell(Write %.12g/%.12g, Read %.12g/%.12g)" % (self.writeW, self.writeL, self.readW, self.readL)
+  
+  def produce_impl(self):
+    readcenter = 65
+    
+    # Write Channel
+    writebox = pya.DBox(-self.writeL/2-5, -self.writeW/2, self.writeL/2+5, self.writeW/2)
+    self.cell.shapes(self.l3_layer).insert(writebox)
+   
+    # Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.writeL/2-self.Lsd, -self.writeW/2-8, -self.writeL/2, self.writeW/2+10))# Write word line
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(-self.writeL/2-self.Lsd, self.writeW/2+10),pya.DPoint(-self.writeL/2, self.writeW/2+10),pya.DPoint(-self.writeL/2-self.Lsd+10, self.writeW/2+25),pya.DPoint(-self.writeL/2-self.Lsd-10, self.writeW/2+25)]))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-self.writeL/2+25-self.padsize, self.writeW/2+20, -self.writeL/2+25, self.writeW/2+20+self.padsize))# Write word line
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.writeL/2+30-self.padsize, self.writeW/2+25, -self.writeL/2+20, self.writeW/2+15+self.padsize))# Write word line pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.writeL/2, -self.writeW/2-8, self.writeL/2+self.Lsd, self.writeW/2+8)) # Write bit line
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.writeL/2, self.writeW/2+8, self.writeL/2+self.Lsd+30, self.writeW/2+8+self.Lsd)) # Write bit line
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(self.writeL/2+self.Lsd+15, -self.writeW/2-8, self.writeL/2+self.Lsd+30, self.writeW/2+10+self.Lsd)) # Write bit line
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.writeL/2+self.Lsd+18, -self.writeW/2-5, self.writeL/2+self.Lsd+27, self.writeW/2+5+self.Lsd)) # Write bit line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(self.writeL/2+self.Lsd+18, -self.writeW/2-5, self.writeL/2+self.Lsd+27, self.writeW/2+5+self.Lsd)) # Write bit line
+    
+    # Read Channel
+    readbox = pya.DBox(readcenter-self.readW/2, -self.readL/2-5, readcenter+self.readW/2, self.readL/2+5)
+    self.cell.shapes(self.l3_layer).insert(readbox)
+    
+    # Read Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-self.Lsd, readcenter+self.readW/2+8, -self.readL/2)) # GND
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter+self.readW/2+8, -self.writeW/2-10, readcenter+self.readW/2+8+self.Lsd, -self.readL/2)) # GND
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(readcenter+self.readW/2+8, -self.writeW/2-10),pya.DPoint(readcenter+self.readW/2+8+self.Lsd, -self.writeW/2-10),pya.DPoint(readcenter+self.readW/2+13+self.Lsd, -self.writeW/2-25),pya.DPoint(readcenter+self.readW/2+3+self.Lsd, -self.writeW/2-25)]))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(readcenter, -self.readL/2-20-self.padsize, readcenter+self.padsize, -self.readL/2-20)) # GND pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(readcenter+5, -self.readL/2-25-self.padsize+10, readcenter+self.padsize-5, -self.readL/2-25)) # GND via pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter-self.readW/2-5, self.readL/2, readcenter+self.readW/2+8, self.readL/2+self.Lsd)) # Read line
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter+self.readW/2+8, self.readL/2, readcenter+self.readW/2+8+self.Lsd, self.writeW/2+10)) # Read line
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(readcenter+self.readW/2+8, self.writeW/2+10),pya.DPoint(readcenter+self.readW/2+8+self.Lsd, self.writeW/2+10),pya.DPoint(readcenter+self.readW/2+10+self.Lsd+3, self.writeW/2+25),pya.DPoint(readcenter+self.readW/2+self.Lsd, self.writeW/2+25)]))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(readcenter-self.readW/2, self.readL/2+20, readcenter+self.readW/2+self.padsize, self.readL/2+20+self.padsize)) # Read line pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(readcenter-self.readW/2+5, self.readL/2+25, readcenter+self.readW/2+self.padsize-5, self.readL/2+25+self.padsize-10)) # Read line via pad
+    
+    readcontactsbbox = pya.DPolygon(pya.DBox(-self.writeL/2-17-self.padsize, -self.writeW/2-22-self.padsize, readcenter+self.readW/2+self.padsize+2, self.writeW/2+22+self.padsize))
+    readcontactsbbox.insert_hole(readbox)
+    readcontactsbbox.insert_hole(writebox)
+    self.cell.shapes(self.l8_layer).insert(readcontactsbbox)
+    
+    # Gates
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.writeL/2-self.overlap, -self.writeW/2-20, self.writeL/2+self.overlap, self.writeW/2+5)) # Write gate
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(self.writeL/2+self.overlap+60-self.padsize, -self.writeW/2-20-self.padsize, self.writeL/2+self.overlap+60, -self.writeW/2-20)) # Write gate pad
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.writeL/2-15, -self.writeW/2-5, self.writeL/2+13, self.writeW/2+5)) # Write back gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.writeL/2-15-self.padsize, self.writeL/2+13-self.padsize, -self.writeL/2-15, self.writeL/2+13)) # Write back gate pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.writeL/2-10-self.padsize, self.writeL/2+18-self.padsize, -self.writeL/2-20, self.writeL/2+8)) # Write back gate pad
+    
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-self.overlap, readcenter+self.readW/2+5, self.readL/2+self.overlap)) # Read gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(readcenter-self.readW/2-20, -self.readL/2-12, readcenter+self.readW/2+5, self.readL/2+12)) # Read back gate
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(readcenter-self.readW/2-17, -self.readL/2-8, readcenter+self.readW/2-13, self.readL/2+8)) # BG/TG via hole
+    
+    # Via line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(self.writeL/2+self.Lsd+18,-1-self.readL/2-self.overlap, readcenter+self.readW/2+3, self.readL/2+self.overlap))
+
+class ScaledDGInv(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledDGInv, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l7", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(17, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("l8", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(18, 0))
+    self.param("driveWeff", self.TypeDouble, "Drive Channel Effective Width (um)", default = 20)
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 5)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 0.5)
+    self.param("Lcontact", self.TypeDouble, "Drive Contact Length (um)", default = 1.5)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 5)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 0.5)
+    self.param("padsize", self.TypeDouble, "Pad Size (um)", default = 75)
+    self.param("loadsepdist", self.TypeDouble, "Load/Drive Separation", default = 50)
+    self.param("dgload", self.TypeDouble, "DG Load?", default = 1)
+    self.param("dgdrive", self.TypeDouble, "DG Drive?", default = 0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "DGInverter(Load%.12g/%.12g,Drive%.12g/%.12g,b%.12g,A%.12g)" \
+    % (self.loadW, self.loadL, self.driveWeff, self.driveL, (self.driveWeff/self.driveL)/(self.loadW/self.loadL),self.driveWeff*self.driveL+self.loadW*self.loadL)
+  
+  def produce_impl(self):
+    # Origin = leftmost contact, mid-drive channel
+    numspaces = int(self.driveWeff/self.driveW)
+    numlines = numspaces + 1
+    
+    # Drive transistor channel
+    contactendpt = numspaces*self.driveL + numlines*self.Lcontact# Calculate endpoint
+    drivechannelbox = pya.DBox(-5, -self.driveW/2, contactendpt+5, self.driveW/2)
+    self.cell.shapes(self.l3_layer).insert(drivechannelbox)
+    
+    # Drive transistor bottom gate
+    contactendpt = numspaces*self.driveL + numlines*self.Lcontact# Calculate endpoint
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-10, -self.driveW/2-5, contactendpt/2+self.padsize/2+5, self.driveW/2+5))
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(contactendpt/2+self.padsize/2+5, -self.padsize/2, contactendpt/2+self.padsize/2+5+self.padsize, self.padsize/2)) # Pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(contactendpt/2+self.padsize/2+10, -self.padsize/2+5, contactendpt/2+self.padsize/2+5+self.padsize-5, self.padsize/2-5)) # Pad
+    
+    driveTGpadoffset = 20
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(contactendpt/2-self.padsize/2-5, -self.driveW/2-5, contactendpt+10, self.driveW/2+5)) # Top gate
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(contactendpt/2-self.padsize/2-5-self.padsize, self.driveW/2-self.padsize+5, contactendpt/2-self.padsize/2-5, self.driveW/2+5)) # Top gate
+    if self.dgdrive &gt; 0:
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(contactendpt+10, -self.driveW/2-3, contactendpt/2+self.padsize/2+15, self.driveW/2+3)) # Top gate
+    
+    # Drive transistor contacts
+    contactW = 15
+    for c in range(numlines):
+      contactstart = c*(self.Lcontact+self.driveL)
+      if c%2 == 0: # Contact goes above channel
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(contactstart, -self.driveW/2-10, contactstart+self.Lcontact, self.driveW/2+contactW))
+        self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(contactstart, self.driveW/2+contactW),pya.DPoint(contactstart+self.Lcontact, self.driveW/2+contactW),pya.DPoint(contactstart+self.Lcontact+5, self.driveW/2+contactW+5),pya.DPoint(contactstart-5, self.driveW/2+contactW+5)]))
+      else: # Contact goes below channel
+        self.cell.shapes(self.l2_layer).insert(pya.DBox(contactstart, -self.driveW/2-contactW, contactstart+self.Lcontact, self.driveW/2+10))
+        self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(contactstart, -self.driveW/2-contactW),pya.DPoint(contactstart+self.Lcontact, -self.driveW/2-contactW),pya.DPoint(contactstart+self.Lcontact+5, -self.driveW/2-contactW-5),pya.DPoint(contactstart-5, -self.driveW/2-contactW-5)]))
+    # Drive channel etch
+    drivecontactsbbox = pya.DPolygon(pya.DBox( -10, -(self.driveW/2+contactW+7),contactendpt+10 ,self.driveW/2+contactW+7))
+    drivecontactsbbox.insert_hole(drivechannelbox)
+    
+    # Contact shorts
+    shortW = self.loadW+10
+
+    # Contact pads
+    padcenter = contactendpt/2
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(padcenter-self.padsize/2, self.driveW/2+contactW, padcenter+self.padsize/2, self.driveW/2+contactW+self.padsize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(padcenter-self.padsize/2, -self.driveW/2-contactW-self.padsize, padcenter+self.padsize/2, -self.driveW/2-contactW))
+    
+    # Contact pad windows
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, self.driveW/2+contactW+5, padcenter+self.padsize/2-5, self.driveW/2+contactW+self.padsize-5))
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, -self.driveW/2-contactW-self.padsize+5, padcenter+self.padsize/2-5, -self.driveW/2-contactW-5))
+    
+    # Load transistor contacts
+    loadcentery = self.driveW/2+contactW + shortW/2 # Center of top contact short
+    loadsepdist = self.loadsepdist # Separation distance from top contact short to load contact, must be &gt; 10
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist, self.driveW/2+contactW, -loadsepdist+self.Lcontact, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist, self.driveW/2+contactW+shortW, padcenter-self.padsize/2+5, self.driveW/2+contactW+shortW+5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-self.Lcontact, self.driveW/2+contactW, -loadsepdist-self.loadL, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-25, self.driveW/2+contactW+shortW, -loadsepdist-self.loadL, self.driveW/2+contactW+shortW+5))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-loadsepdist-self.loadL-15-self.padsize, self.driveW/2+contactW, -loadsepdist-self.loadL-15, self.driveW/2+contactW+self.padsize)) # Vdd Pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-loadsepdist-self.loadL-10-self.padsize, self.driveW/2+contactW+5, -loadsepdist-self.loadL-20, self.driveW/2+contactW+self.padsize-5))
+    
+    # Load transistor channel
+    loadchannelbox = pya.DBox(-loadsepdist-self.loadL-5, loadcentery-self.loadW/2, -loadsepdist+5, loadcentery+self.loadW/2)
+    self.cell.shapes(self.l3_layer).insert(loadchannelbox)
+    loadcontactsbbox = pya.DPolygon(pya.DBox(-loadsepdist-self.loadL-15-self.padsize,-self.driveW/2-contactW-self.padsize-2, contactendpt/2+self.padsize/2+5+self.padsize+2 ,self.driveW/2+contactW+self.padsize+2))
+    loadcontactsbbox.insert_hole(loadchannelbox)
+    loadcontactsbbox.insert_hole(drivechannelbox)
+    self.cell.shapes(self.l8_layer).insert(loadcontactsbbox)
+    
+    # Load transistor TG
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, loadcentery-self.loadW/2-5, -loadsepdist+10, loadcentery+self.loadW/2+5)) # TG
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-10,  self.driveW/2+contactW+shortW+15, contactendpt-5,  self.driveW/2+contactW+shortW+30)) # Via metal line
+    
+    # Load transistor BG
+    if self.dgload &gt; 0:
+      self.cell.shapes(self.l0_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+30)) # BG
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(-loadsepdist-self.loadL-5, self.driveW/2+contactW+shortW+10, -loadsepdist+5, self.driveW/2+contactW+shortW+25)) # BG via hole
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+30)) # BG/TG via line
+ 
+class ScaledDGInvNoComb(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledDGInvNoComb, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l7", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(17, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("l8", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(18, 0))
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 5)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 0.5)
+    self.param("Lcontact", self.TypeDouble, "Drive Contact Length (um)", default = 1.5)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 5)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 0.5)
+    self.param("padsize", self.TypeDouble, "Pad Size (um)", default = 75)
+    self.param("loadsepdist", self.TypeDouble, "Load/Drive Separation", default = 50)
+    self.param("dgload", self.TypeDouble, "DG Load?", default = 1)
+    self.param("dgdrive", self.TypeDouble, "DG Drive?", default = 0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "DGInverter(Load%.12g/%.12g,Drive%.12g/%.12g,b%.12g,A%.12g)" \
+    % (self.loadW, self.loadL, self.driveW, self.driveL, (self.driveW/self.driveL)/(self.loadW/self.loadL),self.driveW*self.driveL+self.loadW*self.loadL)
+  
+  def produce_impl(self):
+    # Origin = leftmost contact, mid-drive channel
+    numspaces = 1
+    numlines = numspaces + 1
+    
+    # Drive transistor channel
+    contactendpt = 0
+    contactstart = 0
+    contactW = 15
+    drivechannelbox = pya.DBox(-self.driveW/2, -self.driveL/2-5, self.driveW/2, self.driveL/2+5)
+    self.cell.shapes(self.l3_layer).insert(drivechannelbox)
+    
+    # Drive transistor bottom gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-10-self.driveW/2, -self.driveL/2-10, contactendpt/2+self.padsize/2+5, self.driveL/2+10))
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(contactendpt/2+self.padsize/2+5, -self.padsize/2, contactendpt/2+self.padsize/2+5+self.padsize, self.padsize/2)) # Pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(contactendpt/2+self.padsize/2+10, -self.padsize/2+5, contactendpt/2+self.padsize/2+5+self.padsize-5, self.padsize/2-5)) # Pad
+    
+    driveTGpadoffset = 20
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(contactendpt/2-self.padsize/2-5, -self.driveL/2-3, contactendpt+10, self.driveL/2+3)) # Top gate
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(contactendpt/2-self.padsize/2-5-self.padsize, self.driveW/2-self.padsize+5, contactendpt/2-self.padsize/2-5, self.driveW/2+5)) # Top gate
+    if self.dgdrive &gt; 0:
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(contactendpt+5, -self.driveW/2-3, contactendpt+30, self.driveW/2+3)) # Top gate
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(contactendpt+15, -self.driveW/2-3, contactendpt+30, self.driveW/2+3)) # Top gate
+      
+    # Drive transistor contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.driveW/2-3, self.driveL/2, self.driveW/2+3, self.driveL/2+self.Lcontact))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.driveW/2-5, self.driveL/2, -self.driveW/2-3, self.driveW/2+contactW))
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(-self.driveW/2-5, self.driveW/2+contactW),pya.DPoint(-self.driveW/2-3, self.driveW/2+contactW),pya.DPoint(-self.driveW/2, self.driveW/2+contactW+5),pya.DPoint(-self.driveW/2-8, self.driveW/2+contactW+5)]))
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.driveW/2-3, -self.driveL/2, self.driveW/2+3, -self.driveL/2-self.Lcontact))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.driveW/2-5, -self.driveW/2-contactW, -self.driveW/2-3, -self.driveL/2))
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(-self.driveW/2-5, -self.driveW/2-contactW),pya.DPoint(-self.driveW/2-3, -self.driveW/2-contactW),pya.DPoint(-self.driveW/2, -self.driveW/2-contactW-5),pya.DPoint(-self.driveW/2-8, -self.driveW/2-contactW-5)]))
+    # Drive channel etch
+    drivecontactsbbox = pya.DPolygon(pya.DBox( -10, -(self.driveW/2+contactW+7),contactendpt+10 ,self.driveW/2+contactW+7))
+    drivecontactsbbox.insert_hole(drivechannelbox)
+    
+    # Contact shorts
+    shortW = self.loadW+10
+
+    # Contact pads
+    padcenter = contactendpt/2
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(padcenter-self.padsize/2, self.driveW/2+contactW, padcenter+self.padsize/2, self.driveW/2+contactW+self.padsize))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(padcenter-self.padsize/2, -self.driveW/2-contactW-self.padsize, padcenter+self.padsize/2, -self.driveW/2-contactW))
+    
+    # Contact pad windows
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, self.driveW/2+contactW+5, padcenter+self.padsize/2-5, self.driveW/2+contactW+self.padsize-5))
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(padcenter-self.padsize/2+5, -self.driveW/2-contactW-self.padsize+5, padcenter+self.padsize/2-5, -self.driveW/2-contactW-5))
+    
+    # Load transistor contacts
+    loadcentery = self.driveW/2+contactW + shortW/2 # Center of top contact short
+    loadsepdist = self.loadsepdist # Separation distance from top contact short to load contact, must be &gt; 10
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist, self.driveW/2+contactW, -loadsepdist+self.Lcontact, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist, self.driveW/2+contactW+shortW, padcenter-self.padsize/2+5, self.driveW/2+contactW+shortW+5))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-self.Lcontact, self.driveW/2+contactW, -loadsepdist-self.loadL, self.driveW/2+contactW+shortW))
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-loadsepdist-self.loadL-25, self.driveW/2+contactW+shortW, -loadsepdist-self.loadL, self.driveW/2+contactW+shortW+5))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(-loadsepdist-self.loadL-15-self.padsize, self.driveW/2+contactW, -loadsepdist-self.loadL-15, self.driveW/2+contactW+self.padsize)) # Vdd Pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-loadsepdist-self.loadL-10-self.padsize, self.driveW/2+contactW+5, -loadsepdist-self.loadL-20, self.driveW/2+contactW+self.padsize-5))
+    
+    # Load transistor channel
+    loadchannelbox = pya.DBox(-loadsepdist-self.loadL-5, loadcentery-self.loadW/2, -loadsepdist+5, loadcentery+self.loadW/2)
+    self.cell.shapes(self.l3_layer).insert(loadchannelbox)
+    loadcontactsbbox = pya.DPolygon(pya.DBox(-loadsepdist-self.loadL-15-self.padsize,-self.driveW/2-contactW-self.padsize-2, contactendpt/2+self.padsize/2+5+self.padsize+2 ,self.driveW/2+contactW+self.padsize+2))
+    loadcontactsbbox.insert_hole(loadchannelbox)
+    loadcontactsbbox.insert_hole(drivechannelbox)
+    self.cell.shapes(self.l8_layer).insert(loadcontactsbbox)
+    
+    # Load transistor TG
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, loadcentery-self.loadW/2-5, -loadsepdist+10, loadcentery+self.loadW/2+5)) # TG
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-10,  self.driveW/2+contactW+shortW+15, contactendpt-5,  self.driveW/2+contactW+shortW+30)) # Via metal line
+    
+    # Load transistor BG
+    if self.dgload &gt; 0:
+      self.cell.shapes(self.l0_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+30)) # BG
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(-loadsepdist-self.loadL-5, self.driveW/2+contactW+shortW+10, -loadsepdist+5, self.driveW/2+contactW+shortW+25)) # BG via hole
+      self.cell.shapes(self.l5_layer).insert(pya.DBox(-loadsepdist-self.loadL-10, self.driveW/2+contactW-5, -loadsepdist+10, self.driveW/2+contactW+shortW+30)) # BG/TG via line
+
+class ScaledGainCellHelper(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(ScaledGainCellHelper, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l7", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(17, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("l8", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(18, 0))
+    self.param("writeW", self.TypeDouble, "Write Channel Width (um)", default = 5)
+    self.param("writeL", self.TypeDouble, "Write Channel Length (um)", default = 0.5)
+    self.param("readW", self.TypeDouble, "Read Channel Width (um)", default = 5)
+    self.param("readL", self.TypeDouble, "Read Channel Length (um)", default = 0.5)
+    self.param("Lsd", self.TypeDouble, "Contact Length (um)", default = 1.5)
+    self.param("padsize", self.TypeDouble, "Pad Size(um)", default = 75)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 2)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "GainCell(Write %.12g/%.12g, Read %.12g/%.12g)" % (self.writeW, self.writeL, self.readW, self.readL)
+  
+  def produce_impl(self):
+    readcenter = 65
+    
+    # Write Channel
+    writebox = pya.DBox(-self.writeL/2-5, -self.writeW/2, self.writeL/2+5, self.writeW/2)
+    self.cell.shapes(self.l3_layer).insert(writebox)
+   
+    # Write Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.writeL/2-self.Lsd, -self.writeW/2-8, -self.writeL/2, self.writeW/2+10))# Write word line
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(-self.writeL/2-self.Lsd, self.writeW/2+10),pya.DPoint(-self.writeL/2, self.writeW/2+10),pya.DPoint(-self.writeL/2-self.Lsd+5, self.writeW/2+25),pya.DPoint(-self.writeL/2-self.Lsd-5, self.writeW/2+25)]))
+    #self.cell.shapes(self.l7_layer).insert(pya.DBox(-self.writeL/2+25-self.padsize, self.writeW/2+20, -self.writeL/2+25, self.writeW/2+20+self.padsize))# Write word line
+    #self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.writeL/2+30-self.padsize, self.writeW/2+25, -self.writeL/2+20, self.writeW/2+15+self.padsize))# Write word line pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.writeL/2, -self.writeW/2-8, self.writeL/2+self.Lsd, self.writeW/2+8)) # Write bit line
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.writeL/2, self.writeW/2+8, self.writeL/2+self.Lsd+30, self.writeW/2+8+self.Lsd)) # Write bit line
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(self.writeL/2+self.Lsd+15, -self.writeW/2-8, self.writeL/2+self.Lsd+30, self.writeW/2+10+self.Lsd)) # Write bit line
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.writeL/2+self.Lsd+18, -self.writeW/2-5, self.writeL/2+self.Lsd+27, self.writeW/2+5+self.Lsd)) # Write bit line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(self.writeL/2+self.Lsd+18, -self.writeW/2-5, self.writeL/2+self.Lsd+27, self.writeW/2+5+self.Lsd)) # Write bit line
+    
+    # Read Channel
+    readbox = pya.DBox(readcenter-self.readW/2, -self.readL/2-5, readcenter+self.readW/2, self.readL/2+5)
+    self.cell.shapes(self.l3_layer).insert(readbox)
+    
+    # Read Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-self.Lsd, readcenter+self.readW/2+8, -self.readL/2)) # GND
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter+self.readW/2+8, -self.writeW/2-10, readcenter+self.readW/2+8+self.Lsd, -self.readL/2)) # GND
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(readcenter+self.readW/2+8, -self.writeW/2-10),pya.DPoint(readcenter+self.readW/2+8+self.Lsd, -self.writeW/2-10),pya.DPoint(readcenter+self.readW/2+13+self.Lsd, -self.writeW/2-25),pya.DPoint(readcenter+self.readW/2+3+self.Lsd, -self.writeW/2-25)]))
+    self.cell.shapes(self.l7_layer).insert(pya.DBox(readcenter, -self.readL/2-20-self.padsize, readcenter+self.padsize, -self.readL/2-20)) # GND pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(readcenter+5, -self.readL/2-25-self.padsize+10, readcenter+self.padsize-5, -self.readL/2-25)) # GND via pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter-self.readW/2-5, self.readL/2, readcenter+self.readW/2+15, self.readL/2+self.Lsd)) # Read line
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(readcenter+self.readW/2+15, self.readL/2),pya.DPoint(readcenter+self.readW/2+15, self.readL/2+self.Lsd),pya.DPoint(readcenter+self.readW/2+25, self.readL/2+self.Lsd+5),pya.DPoint(readcenter+self.readW/2+25, self.readL/2-5)]))
+    #self.cell.shapes(self.l2_layer).insert(pya.DBox(readcenter+self.readW/2+8, self.readL/2, readcenter+self.readW/2+8+self.Lsd, self.writeW/2+10)) # Read line
+    #self.cell.shapes(self.l2_layer).insert(pya.DPolygon([pya.DPoint(readcenter+self.readW/2+8, self.writeW/2+10),pya.DPoint(readcenter+self.readW/2+8+self.Lsd, self.writeW/2+10),pya.DPoint(readcenter+self.readW/2+10+self.Lsd+3, self.writeW/2+25),pya.DPoint(readcenter+self.readW/2+self.Lsd, self.writeW/2+25)]))
+    #self.cell.shapes(self.l7_layer).insert(pya.DBox(readcenter-self.readW/2, self.readL/2+20, readcenter+self.readW/2+self.padsize, self.readL/2+20+self.padsize)) # Read line pad
+    #self.cell.shapes(self.l4_layer).insert(pya.DBox(readcenter-self.readW/2+5, self.readL/2+25, readcenter+self.readW/2+self.padsize-5, self.readL/2+25+self.padsize-10)) # Read line via pad
+    points = []
+    points.append(pya.DPoint(readcenter+self.readW/2+15, self.readL/2+self.Lsd/2))
+    points.append(pya.DPoint(readcenter+self.padsize+15, self.readL/2+self.Lsd/2))
+    points.append(pya.DPoint(readcenter+self.padsize+15, self.readL/2+self.Lsd/2+200))
+    points.append(pya.DPoint(readcenter+self.padsize-130, self.readL/2+self.Lsd/2+200))
+    self.cell.shapes(self.l7_layer).insert(pya.DPath(points, 10))
+    
+    readcontactsbbox = pya.DPolygon(pya.DBox(-self.writeL/2-17-self.padsize, -self.writeW/2-22-self.padsize, readcenter+self.readW/2+self.padsize+2, self.writeW/2+22+self.padsize))
+    readcontactsbbox.insert_hole(readbox)
+    readcontactsbbox.insert_hole(writebox)
+    self.cell.shapes(self.l8_layer).insert(readcontactsbbox)
+    
+    # Gates
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.writeL/2-self.overlap, -self.writeW/2-30, self.writeL/2+self.overlap, self.writeW/2+5)) # Write gate
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(-self.writeL/2-30, -self.writeW/2-30, self.writeL/2+self.overlap, -self.writeW/2-25)) # Write gate
+    #self.cell.shapes(self.l1_layer).insert(pya.DBox(self.writeL/2+self.overlap+60-self.padsize, -self.writeW/2-20-self.padsize, self.writeL/2+self.overlap+60, -self.writeW/2-20)) # Write gate pad
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.writeL/2-15, -self.writeW/2-5, self.writeL/2+13, self.writeW/2+5)) # Write back gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.writeL/2-15-self.padsize, self.writeL/2+13-self.padsize, -self.writeL/2-15, self.writeL/2+13)) # Write back gate pad
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(-self.writeL/2-10-self.padsize, self.writeL/2+18-self.padsize, -self.writeL/2-20, self.writeL/2+8)) # Write back gate pad
+    
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(readcenter-self.readW/2-5, -self.readL/2-self.overlap, readcenter+self.readW/2+5, self.readL/2+self.overlap)) # Read gate
+    self.cell.shapes(self.l0_layer).insert(pya.DBox(readcenter-self.readW/2-20, -self.readL/2-12, readcenter+self.readW/2+5, self.readL/2+12)) # Read back gate
+    self.cell.shapes(self.l6_layer).insert(pya.DBox(readcenter-self.readW/2-17, -self.readL/2-8, readcenter+self.readW/2-13, self.readL/2+8)) # BG/TG via hole
+    
+    # Via line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(self.writeL/2+self.Lsd+18,-1-self.readL/2-self.overlap, readcenter+self.readW/2+3, self.readL/2+self.overlap))
+
+class IntegratedInvGC(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(IntegratedInvGC, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l7", self.TypeLayer, "Contact Pad Layer", default = pya.LayerInfo(12, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(13, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(14, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(15, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(17, 0))
+    self.param("l6", self.TypeLayer, "BG Pad Open", default = pya.LayerInfo(16, 0))
+    self.param("l8", self.TypeLayer, "Channel Etch Layer", default = pya.LayerInfo(18, 0))
+    self.param("writeW", self.TypeDouble, "Write Channel Width (um)", default = 5)
+    self.param("writeL", self.TypeDouble, "Write Channel Length (um)", default = 0.5)
+    self.param("readW", self.TypeDouble, "Read Channel Width (um)", default = 5)
+    self.param("readL", self.TypeDouble, "Read Channel Length (um)", default = 0.5)
+    self.param("Lsd", self.TypeDouble, "Contact Length (um)", default = 1.5)
+    self.param("padsize", self.TypeDouble, "Pad Size(um)", default = 75)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 2)
+    
+    self.param("driveWeff", self.TypeDouble, "Drive Channel Effective Width (um)", default = 20)
+    self.param("driveW", self.TypeDouble, "Drive Channel Width (um)", default = 5)
+    self.param("driveL", self.TypeDouble, "Drive Channel Length (um)", default = 0.5)
+    self.param("Lcontact", self.TypeDouble, "Drive Contact Length (um)", default = 1.5)
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 5)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 0.5)
+    self.param("loadsepdist", self.TypeDouble, "Load/Drive Separation", default = 50)
+    self.param("dgload", self.TypeDouble, "DG Load?", default = 1)
+    self.param("dgdrive", self.TypeDouble, "DG Drive?", default = 1)
+    self.param("comb", self.TypeDouble, "Comb?", default = 0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "InvGC(Write%.12g/%.12g,Read %.12g/%.12g,Drive%.12g/%.12g,Load%.12g/%.12g)" % (self.writeW, self.writeL, self.readW, self.readL,self.driveW, self.driveL, self.loadW, self.loadL)
+  
+  def produce_impl(self):
+    # Insert gain cell
+    gcparams = {"l0":self.l0,"l1":self.l1, "l7":self.l7,"l2":self.l2,"l3":self.l3,"l4":self.l4,"l5":self.l5,"l6":self.l6,"l8":self.l8,\
+      "writeW":self.writeW, "writeL":self.writeL, "readW":self.readW,"readL":self.readL, "Lsd":self.Lsd,\
+      "padsize":self.padsize, "overlap":self.overlap}
+    circuitsLib = pya.Library.library_by_name("CircuitsLib")
+    rPath = circuitsLib.layout().pcell_declaration("Scaled Gain Cell Helper")
+    pcell = self.layout.add_pcell_variant(circuitsLib, rPath.id(), gcparams)
+    self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(2, False, 0, 115*1000)))
+    
+    # Insert inverter
+    if self.comb == 1:
+      invparams = {"l0":self.l0,"l1":self.l1, "l7":self.l7,"l2":self.l2,"l3":self.l3,"l4":self.l4,"l5":self.l5,"l6":self.l6,"l8":self.l8,\
+      "driveWeff":self.driveWeff,"driveW":self.driveW,"driveL":self.driveL,"Lcontact":self.Lcontact,"loadW":self.loadW,"loadL":self.loadL,\
+      "loadsepdist":self.loadsepdist,"dgload":self.dgload,"dgdrive":self.dgdrive}
+      circuitsLib = pya.Library.library_by_name("CircuitsLib")
+      rPath = circuitsLib.layout().pcell_declaration("Scaled DG Inverter")
+      dginvpcell = self.layout.add_pcell_variant(circuitsLib, rPath.id(), invparams)
+      self.cell.insert(pya.CellInstArray(dginvpcell, pya.DTrans(0,0)))
+    else: 
+      invparams = {"l0":self.l0,"l1":self.l1, "l7":self.l7,"l2":self.l2,"l3":self.l3,"l4":self.l4,"l5":self.l5,"l6":self.l6,"l8":self.l8,\
+      "driveW":self.driveW,"driveL":self.driveL,"Lcontact":self.Lcontact,"loadW":self.loadW,"loadL":self.loadL,\
+      "loadsepdist":self.loadsepdist,"dgload":self.dgload,"dgdrive":self.dgdrive}
+      circuitsLib = pya.Library.library_by_name("CircuitsLib")
+      rPath = circuitsLib.layout().pcell_declaration("Scaled DG Inverter No Comb")
+      dginvpcell = self.layout.add_pcell_variant(circuitsLib, rPath.id(), invparams)
+      self.cell.insert(pya.CellInstArray(dginvpcell, pya.DTrans(0,0)))
+      
+class NANDGate(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(NANDGate, self).__init__()
+    
+    # Parameters
+    self.param("l0", self.TypeLayer, "Bottom Gate Layer", default = pya.LayerInfo(1, 0))
+    self.param("l1", self.TypeLayer, "Top Gate Layer", default = pya.LayerInfo(11, 0))
+    self.param("l2", self.TypeLayer, "Contact Layer", default = pya.LayerInfo(12, 0))
+    self.param("l3", self.TypeLayer, "Channel Layer", default = pya.LayerInfo(13, 0))
+    self.param("l4", self.TypeLayer, "Via Etch Layer", default = pya.LayerInfo(14, 0))
+    self.param("l5", self.TypeLayer, "Via Metal Layer", default = pya.LayerInfo(15, 0))
+    self.param("l6", self.TypeLayer, "DG Via Etch Layer", default = pya.LayerInfo(16, 0))
+    self.param("loadW", self.TypeDouble, "Load Channel Width (um)", default = 20)
+    self.param("loadL", self.TypeDouble, "Load Channel Length (um)", default = 4)
+    self.param("chanAW", self.TypeDouble, "A Channel Width (um)", default = 20)
+    self.param("chanAL", self.TypeDouble, "A Channel Length (um)", default = 10)
+    self.param("chanBW", self.TypeDouble, "B Channel Width (um)", default = 20)
+    self.param("chanBL", self.TypeDouble, "B Channel Length (um)", default = 10)
+    self.param("contactL", self.TypeDouble, "Contact Length (um)", default = 15)
+    self.param("overlap", self.TypeDouble, "Overlap (um)", default = 1)
+    self.param("bg", self.TypeDouble, "Bottom Gate? [Y/N]", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "NAND Gate"
+  
+  def produce_impl(self):
+    gap = 50
+    
+    # Channel
+    rightedge = self.loadL/2+self.contactL-5
+    leftedge = -self.chanAL/2-self.contactL/2
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(-self.loadL/2-self.contactL+5,gap-self.loadW/2,self.loadL/2+self.contactL-5,gap+self.loadW/2)) # Load
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(leftedge,-self.chanAW/2,rightedge,self.chanAW/2)) # Input A
+    self.cell.shapes(self.l3_layer).insert(pya.DBox(leftedge,-gap-self.chanBW/2,leftedge+self.contactL+self.chanBL,-gap+self.chanBW/2)) # Input B
+    
+    # Contacts
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.loadL/2-self.contactL,gap-self.loadW/2-5,-self.loadL/2,gap+self.loadW/2+20)) # Vdd
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(-self.loadL/2-self.contactL-100,gap+self.loadW/2+20,-self.loadL/2,gap+self.loadW/2+120)) # Vdd pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(-self.loadL/2-self.contactL-95,gap+self.loadW/2+25,-self.loadL/2-5,gap+self.loadW/2+115)) # Vdd pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.loadL/2,-self.loadW/2-5,self.loadL/2+self.contactL, gap+self.loadW/2+15)) # Vout
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.loadL/2+self.contactL,gap+self.loadW/2,self.loadL/2+self.contactL+100, gap+self.loadW/2+100)) # Vout pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.loadL/2+self.contactL+5,gap+self.loadW/2+5,self.loadL/2+self.contactL+95, gap+self.loadW/2+95)) # Vout pad
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.loadL/2-self.chanAL-self.contactL,-gap-self.chanBW/2-5,self.loadL/2-self.chanAL, self.chanAW/2+5)) # A source/B drain
+    
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.loadL/2-self.chanAL+self.chanBL,-gap-self.chanBW/2-5,self.chanBL/2+self.contactL, -gap+self.chanBW/2+5)) # GND
+    self.cell.shapes(self.l2_layer).insert(pya.DBox(self.chanBL/2+self.contactL,-gap+self.chanBW/2-95,self.chanBL/2+self.contactL+100, -gap+self.chanBW/2+5)) # GND pad
+    self.cell.shapes(self.l4_layer).insert(pya.DBox(self.chanBL/2+self.contactL+5,-gap+self.chanBW/2-90,self.chanBL/2+self.contactL+95, -gap+self.chanBW/2)) # GND pad
+    
+    # Gates
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.loadL/2-self.overlap,gap-self.loadW/2-5,self.loadL/2+self.overlap,gap+self.loadW/2+25)) # Load
+    
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(self.loadL/2-self.chanAL-self.overlap,-self.loadW/2-5,self.loadL/2+self.overlap,self.loadW/2+10)) # Chan A
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.chanAL/2-5-self.overlap-1.5*self.contactL,self.loadW/2+10,self.loadL/2+self.overlap,self.loadW/2+15)) # Chan A
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(-self.chanAL/2-5-self.overlap-1.5*self.contactL-100,self.loadW/2-50,-self.chanAL/2-5-self.overlap-1.5*self.contactL,self.loadW/2+50)) # Chan A
+    
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(self.loadL/2-self.chanAL-self.overlap,-gap-self.chanBW/2-15,self.loadL/2-self.chanAL+self.chanBL+self.overlap,-gap+self.chanBW/2+5)) # Input B
+    self.cell.shapes(self.l1_layer).insert(pya.DBox(leftedge+10+self.chanBL+self.overlap-100,-gap-self.chanBW/2-115,leftedge+10+self.chanBL+self.overlap,-gap-self.chanBW/2-15)) # Input B
+    
+    ## Load bottom gate
+    if self.bg == 1:
+      self.cell.shapes(self.l0_layer).insert(pya.DBox(-self.loadL/2-self.contactL,gap-self.loadW/2-5,self.chanBL/2+self.contactL,gap+self.loadW/2+5))
+      gndcontacttop = -gap+self.chanBW/2+5
+      self.cell.shapes(self.l0_layer).insert(pya.DBox(self.chanBL/2+self.contactL,gndcontacttop+5,self.chanBL/2+self.contactL+100, gndcontacttop+90)) # DG gate pad
+      self.cell.shapes(self.l6_layer).insert(pya.DBox(self.chanBL/2+self.contactL+5,gndcontacttop+10,self.chanBL/2+self.contactL+95, gndcontacttop+85)) # DG pad etch
+    
+    # Via line
+    self.cell.shapes(self.l5_layer).insert(pya.DBox(0,gap+self.loadW/2+20,self.loadL/2+self.overlap+30,gap+self.loadW/2+25)) # Load
+
+class Circuits(pya.Library):
+
+  def __init__(self):
+  
+    self.description = "Circuits"
+    
+    # register the PCell declarations
+    self.layout().register_pcell("2T TG Inverter", Inv2TTG())
+    self.layout().register_pcell("2T Inverter DG Load", Inv2TDGLoad())
+    self.layout().register_pcell("2T Inverter DG Drive", Inv2TDGDrive())
+    self.layout().register_pcell("Pseudo-D Inverter", InvPDTG())
+    self.layout().register_pcell("Gain Cell", GainCell())
+    self.layout().register_pcell("Scaled Gain Cell", ScaledGainCell())
+    self.layout().register_pcell("Scaled Gain Cell Helper", ScaledGainCellHelper())
+    self.layout().register_pcell("Scaled DG Inverter", ScaledDGInv())
+    self.layout().register_pcell("Scaled DG Inverter No Comb", ScaledDGInvNoComb())
+    self.layout().register_pcell("Integrated Inverter/Gain Cell", IntegratedInvGC())
+    self.layout().register_pcell("NAND Gate", NANDGate())
+    
+    # register our library with the name "PCellLib"
+    self.register("CircuitsLib")
+    
+Circuits()
+
+</text>
+</klayout-macro>

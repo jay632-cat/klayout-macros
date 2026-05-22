@@ -1,0 +1,646 @@
+<?xml version="1.0" encoding="utf-8"?>
+<klayout-macro>
+ <description/>
+ <version/>
+ <category>pymacros</category>
+ <prolog/>
+ <epilog/>
+ <doc/>
+ <autorun>true</autorun>
+ <autorun-early>false</autorun-early>
+ <priority>0</priority>
+ <shortcut/>
+ <show-in-menu>true</show-in-menu>
+ <group-name/>
+ <menu-path/>
+ <interpreter>python</interpreter>
+ <dsl-interpreter-name/>
+ <text># $autorun
+# $show-in-menu
+
+import pya
+import math
+
+class SampleBorder(pya.PCellDeclarationHelper):
+  def __init__(self):
+    super(SampleBorder, self).__init__()
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("t", self.TypeDouble, "Ring Thickness (um)", default = 100)
+    self.param("w", self.TypeDouble, "Width (mm)", default = 15)
+    self.param("h", self.TypeDouble, "Height (mm)", default = 15)
+    
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "SampleBorder(L=%s,Thickness=%.12g, Width=%.12g, Height=%.12g)" % (str(self.l), self.t, self.w, self.h)
+  
+  def produce_impl(self):
+    self.cell.shapes(self.l_layer).insert(pya.DBox(-self.w*1000/2, -self.h*1000/2, self.w*1000/2, -self.h*1000/2+self.t))
+    self.cell.shapes(self.l_layer).insert(pya.DBox(-self.w*1000/2, +self.h*1000/2, self.w*1000/2, self.h*1000/2-self.t))
+    self.cell.shapes(self.l_layer).insert(pya.DBox(-self.w*1000/2, -self.h*1000/2+self.t, -self.w*1000/2+self.t, self.h*1000/2-self.t))
+    self.cell.shapes(self.l_layer).insert(pya.DBox(self.w*1000/2-self.t, -self.h*1000/2+self.t, self.w*1000/2, self.h*1000/2-self.t))
+
+# PCell to create alignment mark cross
+# Inputs: Layer (l), Width (w), Height (h), Mark Spacing (s)
+class AlignCross(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(AlignCross, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("t", self.TypeDouble, "Mark Thickness (um)", default = 20)
+    self.param("L", self.TypeDouble, "Mark Length (um)", default = 500)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "AlignCross(L=%s,Thickness=%.12g, Length=%.12g)" % (str(self.l), self.t, self.L)
+  
+  def produce_impl(self):
+    # Insert polygon
+    x = 0
+    y = 0
+    pts = []
+    pts.append(pya.DPoint(x - self.t/2, y+self.L/2))
+    pts.append(pya.DPoint(x + self.t/2, y+self.L/2))
+    pts.append(pya.DPoint(x + self.t/2, y+self.t/2))
+    pts.append(pya.DPoint(x + self.L/2, y+self.t/2))
+    pts.append(pya.DPoint(x + self.L/2, y-self.t/2))
+    pts.append(pya.DPoint(x + self.t/2, y-self.t/2))
+    pts.append(pya.DPoint(x + self.t/2, y-self.L/2))
+    pts.append(pya.DPoint(x - self.t/2, y-self.L/2))
+    pts.append(pya.DPoint(x - self.t/2, y-self.t/2))
+    pts.append(pya.DPoint(x - self.L/2, y-self.t/2))
+    pts.append(pya.DPoint(x - self.L/2, y+self.t/2))
+    pts.append(pya.DPoint(x - self.t/2, y+self.t/2))
+    self.cell.shapes(self.l_layer).insert(pya.DPolygon(pts))
+    
+class AlignL(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(AlignL, self).__init__()
+
+    # declare the parameters
+    self.param("l1", self.TypeLayer, "Overlay Layer", default = pya.LayerInfo(1, 0))
+    self.param("l2", self.TypeLayer, "Mask Layer", default = pya.LayerInfo(6, 0))
+    self.param("l3", self.TypeLayer, "Window Layer", default = pya.LayerInfo(7, 0))
+    self.param("t", self.TypeDouble, "Mark Thickness (um)", default = 10)
+    self.param("w", self.TypeDouble, "Mark Width (um)", default = 50)
+    self.param("h", self.TypeDouble, "Mark Height (um)", default = 50)
+    self.param("windowsz", self.TypeDouble, "Window Size (um)", default = 500)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "AlignL(Thickness=%.12g, Window=%.12g)" % (self.t, self.windowsz)
+  
+  def produce_impl(self):
+    # Insert zero-width path for overlay
+    x = 0
+    y = 0
+    pts = []
+    pts.append(pya.DPoint(x,y))
+    x = x+self.w
+    pts.append(pya.DPoint(x,y))
+    y=y-self.t
+    pts.append(pya.DPoint(x,y))
+    x = x-self.w+self.t
+    pts.append(pya.DPoint(x,y))
+    y = y-self.h+self.t
+    pts.append(pya.DPoint(x,y))
+    x = x - self.t
+    pts.append(pya.DPoint(x,y))
+    pts.append(pya.DPoint(0,0))
+    
+    self.cell.shapes(self.l1_layer).insert(pya.DPath(pts, 0))
+    self.cell.shapes(self.l2_layer).insert(pya.DPolygon(pts, 0))
+    
+    # Calculate center of L
+    centerx = self.w/2
+    centery = -self.h/2
+    
+    pts = []
+    pts.append(pya.DPoint(centerx-self.windowsz/2-1,centery-self.windowsz/2))
+    pts.append(pya.DPoint(centerx-self.windowsz/2,centery+self.windowsz/2))
+    pts.append(pya.DPoint(centerx+self.windowsz/2,centery+self.windowsz/2))
+    pts.append(pya.DPoint(centerx+self.windowsz/2,centery-self.windowsz/2))
+    self.cell.shapes(self.l1_layer).insert(pya.DPolygon(pts))
+
+# PCell to create alignment mark cross
+# Inputs: Layer (l), Width (w), Height (h), Mark Spacing (s)
+class AlignCircle(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(AlignCircle, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("rad", self.TypeDouble, "Mark Radius (um)", default = 10)
+    self.param("R", self.TypeDouble, "Mark Ring Radius (um)", default = 100)
+    self.param("W", self.TypeDouble, "Mark Ring Half-Width (um)", default = 10)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "AlignCircle(L=%s,Radius=%.12g)" % (str(self.l), self.rad)
+  
+  def produce_impl(self):
+    params = {"layer":self.l, "npoints":64, "actual_radius":self.rad}
+    basicLib = pya.Library.library_by_name("Basic")
+    rPath = basicLib.layout().pcell_declaration("CIRCLE")
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+    self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(0, 0)))
+    
+    params = {"layer":self.l, "npoints":64, "actual_radius1":(self.R-self.W), "actual_radius2":(self.R+self.W)}
+    basicLib = pya.Library.library_by_name("Basic")
+    rPath = basicLib.layout().pcell_declaration("DONUT")
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+    self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(0, 0)))
+    
+## PCell to create align mark wheel
+class AlignWheel(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(AlignWheel, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("rad", self.TypeDouble, "Mark Radius (um)", default = 10)
+    self.param("R", self.TypeDouble, "Mark Ring Radius (um)", default = 100)
+    self.param("W", self.TypeDouble, "Mark Ring Half-Width (um)", default = 10)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "AlignWheel(L=%s,Radius=%.12g)" % (str(self.l), self.rad)
+  
+  def produce_impl(self):
+    params = {"layer":self.l, "npoints":64, "actual_radius":self.rad}
+    basicLib = pya.Library.library_by_name("Basic")
+    rPath = basicLib.layout().pcell_declaration("CIRCLE")
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+    self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(0, 0)))
+    
+    params = {"layer":self.l, "npoints":64, "actual_radius1":(self.R-self.W), "actual_radius2":(self.R+self.W)}
+    basicLib = pya.Library.library_by_name("Basic")
+    rPath = basicLib.layout().pcell_declaration("DONUT")
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+    self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(0, 0)))
+    
+    # Define Path
+    pts = []
+    pts.append(pya.DPoint(0,0))
+    pts.append(pya.DPoint(self.R,0))
+    spoke = pya.DPath(pts, self.rad/2)
+    self.cell.shapes(self.l_layer).insert(spoke)
+    # Rotate path 8 times around circle
+    for i in range(1, 8, 1):
+      rotator = pya.DCplxTrans(1,45*i, False, 0, 0); 
+      self.cell.shapes(self.l_layer).insert(rotator*spoke)
+
+# PCell to create alignment cross grid
+# Inputs: Layer (l), Width (w), Height (h), Mark Spacing (s)
+class AlignMarks(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(AlignMarks, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("w", self.TypeDouble, "Width (mm)", default = 10)
+    self.param("h", self.TypeDouble, "Height (mm)", default = 10)
+    self.param("s", self.TypeDouble, "Spacing (um)", default = 500)
+    self.param("t", self.TypeDouble, "Mark Thickness (um)", default = 5)
+    self.param("L", self.TypeDouble, "Mark Length (um)", default = 50)
+    self.param("textmag", self.TypeDouble, "Text Magnification", default = 25)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "AlignMarks(L=%s,W=%.12g,H=%.12g,S=%.12g)" % (str(self.l), self.w, self.h, self.s)
+  
+  def produce_impl(self):
+    numcol = int(self.w*1000/self.s)
+    numrow = int(self.h*1000/self.s)
+    halfw = self.w*1000/2
+    halfh = self.h*1000/2
+    
+    for row in range(1, numrow+1):
+      for col in range(1, numcol+1):
+        # Calculate coordinates of current cross
+        x = (col-1)*self.s - halfw
+        y = (row-1)*self.s - halfh
+        
+        # Insert polygon
+        pts = []
+        pts.append(pya.DPoint(x - self.t/2, y+self.L/2))
+        pts.append(pya.DPoint(x + self.t/2, y+self.L/2))
+        pts.append(pya.DPoint(x + self.t/2, y+self.t/2))
+        pts.append(pya.DPoint(x + self.L/2, y+self.t/2))
+        pts.append(pya.DPoint(x + self.L/2, y-self.t/2))
+        pts.append(pya.DPoint(x + self.t/2, y-self.t/2))
+        pts.append(pya.DPoint(x + self.t/2, y-self.L/2))
+        pts.append(pya.DPoint(x - self.t/2, y-self.L/2))
+        pts.append(pya.DPoint(x - self.t/2, y-self.t/2))
+        pts.append(pya.DPoint(x - self.L/2, y-self.t/2))
+        pts.append(pya.DPoint(x - self.L/2, y+self.t/2))
+        pts.append(pya.DPoint(x - self.t/2, y+self.t/2))
+        self.cell.shapes(self.l_layer).insert(pya.DPolygon(pts))
+        
+        # Insert text markers
+        params = {"text": str(row), "layer":self.l, "mag":self.textmag}
+        basicLib = pya.Library.library_by_name("Basic")
+        rPath = basicLib.layout().pcell_declaration("TEXT")
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans((x-0.7*self.L)*1000, (y-self.L/2)*1000)))
+        
+        params = {"text": str(col), "layer":self.l, "mag":self.textmag}
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector((x+(2*self.t))*1000, (y-self.L/2)*1000))))
+        
+class BoxArray(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BoxArray, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("w", self.TypeDouble, "Width (mm)", default = 10)
+    self.param("h", self.TypeDouble, "Height (mm)", default = 10)
+    self.param("s", self.TypeDouble, "Spacing (um)", default = 500)
+    self.param("L", self.TypeDouble, "Mark Side Length (um)", default = 2)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BoxArray"
+  
+  def produce_impl(self):
+    numcol = int(self.w*1000/self.s)
+    numrow = int(self.h*1000/self.s)
+    halfw = self.w*1000/2
+    halfh = self.h*1000/2
+    
+    gap = 0
+    for row in range(1, numrow+1):
+      for col in range(1, numcol+1):
+        # Calculate coordinates of current cross
+        gap = row/2+1
+        x = (col-1 + gap)*(row-1) # begin + (box width + gap)*numboxes
+        y = 20*col + col*col
+        
+        # Insert box
+        self.cell.shapes(self.l_layer).insert(pya.DBox(x, y, x + col, y+col-1+self.L))
+
+class LineOfBoxes(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(LineOfBoxes, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("boxw", self.TypeDouble, "Width", default = 10)
+    self.param("boxh", self.TypeDouble, "Height", default = 10)
+    self.param("s", self.TypeDouble, "Spacing", default = 2)
+    self.param("boxnum", self.TypeDouble, "Number of Boxes", default = 5)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BoxLine(Width=%s,Height=%.12g, Spacing=%.12g, Num=%.12g)" % (self.boxw, self.boxh, self.s, self.boxnum)
+  
+  def produce_impl(self): 
+    x = 0
+    for row in range(0, int(self.boxnum)):   
+      # Insert box
+      self.cell.shapes(self.l_layer).insert(pya.DBox(x, 0, x + self.boxw, self.boxh))
+      x = x + self.boxw + self.s
+
+class StairOfBoxes(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(StairOfBoxes, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("boxw", self.TypeDouble, "Width", default = 10)
+    self.param("boxh", self.TypeDouble, "Height", default = 10)
+    self.param("s", self.TypeDouble, "Spacing", default = 2)
+    self.param("boxnum", self.TypeDouble, "Number of Boxes", default = 5)
+    self.param("boxhinc", self.TypeDouble, "Box Height Increment", default = 5)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BoxStair(Width=%s,Height=%.12g, Spacing=%.12g, Num=%.12g)" % (self.boxw, self.boxh, self.s, self.boxnum)
+  
+  def produce_impl(self): 
+    x = 0
+    for row in range(0, int(self.boxnum)):   
+      # Insert box
+      self.cell.shapes(self.l_layer).insert(pya.DBox(x, 0, x + self.boxw, self.boxh+row*self.boxhinc))
+      x = x + self.boxw + self.s
+
+class BarPads(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BarPads, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("barw", self.TypeDouble, "Width", default = 10)
+    self.param("barh", self.TypeDouble, "Height", default = 10)
+    self.param("pads", self.TypeDouble, "Pad Size", default = 100)
+    self.param("array", self.TypeDouble, "Array? Y/N=1/0", default = 0)
+    self.param("arrwstart", self.TypeDouble, "Array Width Start", default = 10)
+    self.param("arrwstep", self.TypeDouble, "Array Width Step", default = 10)
+    self.param("arrwstop", self.TypeDouble, "Array Width Stop", default = 100)
+    self.param("arrhstart", self.TypeDouble, "Array Height Start", default = 10)
+    self.param("arrhstep", self.TypeDouble, "Array Height Step", default = 10)
+    self.param("arrhstop", self.TypeDouble, "Array Height Stop", default = 100)
+    self.param("arrwsep", self.TypeDouble, "Array Separation Distance", default = 500)
+    self.param("arrhsep", self.TypeDouble, "Array Separation Distance", default = 250)
+    
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "Bar(Width=%s,Height=%.12g) with Pads(Size=%.12g)" % (self.barw, self.barh, self.pads)
+  
+  def produce_impl(self): 
+    if self.array != 1:
+      self.cell.shapes(self.l_layer).insert(pya.DBox(-self.barw/2, -self.barh/2, self.barw/2, self.barh/2))
+      self.cell.shapes(self.l_layer).insert(pya.DBox(-self.barw/2-self.pads, -self.pads/2, -self.barw/2, self.pads/2))
+      self.cell.shapes(self.l_layer).insert(pya.DBox(self.barw/2, -self.pads/2, self.barw/2+self.pads, self.pads/2))
+    else:
+      x = 0
+      y = 0
+      xsteps = (self.arrwstop+self.arrwstep-self.arrwstart)/self.arrwstep 
+      ysteps = (self.arrhstop+self.arrhstep-self.arrhstart)/self.arrhstep
+      for row in range(int(ysteps)):
+        for col in range(int(xsteps)):
+          barwidth = self.arrwstart + self.arrwstep*col
+          barheight = self.arrhstart + self.arrhstep*row
+          self.cell.shapes(self.l_layer).insert(pya.DBox(x-barwidth/2, y-barheight/2, x+barwidth/2, y+barheight/2))
+          self.cell.shapes(self.l_layer).insert(pya.DBox(x-barwidth/2-self.pads, y-self.pads/2, x-barwidth/2, y+self.pads/2))
+          self.cell.shapes(self.l_layer).insert(pya.DBox(x+barwidth/2, y-self.pads/2, x+barwidth/2+self.pads, y+self.pads/2))
+          x = x + self.arrwsep
+        y = y + self.arrhsep
+        x = 0
+    
+class BoxAlignMarks(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BoxAlignMarks, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("w", self.TypeDouble, "Width (mm)", default = 10)
+    self.param("h", self.TypeDouble, "Height (mm)", default = 10)
+    self.param("sx", self.TypeDouble, "x Spacing (um)", default = 500)
+    self.param("sy", self.TypeDouble, "y Spacing (um)", default = 1000)
+    self.param("L", self.TypeDouble, "Mark Side Length (um)", default = 20)
+    self.param("textmag", self.TypeDouble, "Text Magnification", default = 25)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "EBLAlignMarks(L=%s,W=%.12g,H=%.12g)" % (str(self.l), self.w, self.h)
+  
+  def produce_impl(self):
+    numcol = int(self.w*1000/self.sx)
+    numrow = int(self.h*1000/self.sy)
+    halfw = self.w*1000/2
+    halfh = self.h*1000/2
+    
+    for row in range(1, numrow+1):
+      for col in range(1, numcol+1):
+        # Calculate coordinates of current cross
+        x = (col-1)*self.sx - halfw
+        y = (row-1)*self.sy - halfh
+        
+        # Insert box
+        self.cell.shapes(self.l_layer).insert(pya.DBox(x, y, x + self.L, y+self.L))
+        
+        # Insert text markers
+        params = {"text": str(row), "layer":self.l, "mag":self.textmag}
+        basicLib = pya.Library.library_by_name("Basic")
+        rPath = basicLib.layout().pcell_declaration("TEXT")
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans((x-2*self.L)*1000, (y-self.L/2)*1000)))
+        
+        params = {"text": str(col), "layer":self.l, "mag":self.textmag}
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector((x+(2*self.L))*1000, (y-self.L/2)*1000))))
+    
+# PCell to create Badger name
+# Inputs: Layer (l),Magnification (mag)
+class BadgerName(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(BadgerName, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("mag", self.TypeDouble, "Magnification", default = 2500)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "BadgerName(L=%s,Mag=%.12g)" % (str(self.l), self.mag)
+    
+  def produce_impl(self):
+    params = {"text":"JAY632", "layer":self.l, "mag":self.mag}
+    basicLib = pya.Library.library_by_name("Basic")
+    rPath = basicLib.layout().pcell_declaration("TEXT")
+    pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+    self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector(0, 0))))
+    
+# PCell to create row/col of text numbers/letters
+# Inputs: Layer (l),Magnification (mag)
+class NumRow(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(NumRow, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("mag", self.TypeDouble, "Magnification", default = 200)
+    self.param("dist", self.TypeDouble, "Distance Between Chars (um)", default = 500)
+    self.param("odist", self.TypeDouble, "Distance Between Copies (um)", default = 500)
+    self.param("maxval", self.TypeDouble, "Max Value", default = 9)
+    self.param("numcopies", self.TypeDouble, "Num Copies", default = 9)
+    self.param("vert", self.TypeDouble, "Horizontal or Vertical", default = 0)
+    self.param("numlet", self.TypeDouble, "Numbers or Letters", default = 0)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "NumRow(L=%s,Mag=%.12g)" % (str(self.l), self.mag)
+    
+  def produce_impl(self):
+    for j in range(int(self.numcopies)):
+      for i in range(int(self.maxval)):
+        if self.numlet &gt; 0:
+          params = {"text":str(i+1), "layer":self.l, "mag":self.mag}
+        else:
+          params = {"text":chr(i+65), "layer":self.l, "mag":self.mag}
+        basicLib = pya.Library.library_by_name("Basic")
+        rPath = basicLib.layout().pcell_declaration("TEXT")
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        if self.vert &gt; 0:
+          self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector(self.odist*j*1000, -self.dist*i*1000))))
+        else:
+          self.cell.insert(pya.CellInstArray(pcell,pya.DTrans(pya.DVector(self.dist*i*1000,-self.odist*j*1000))))
+
+# PCell to create row/col of text numbers/letters
+# Inputs: Layer (l),Magnification (mag)
+class DieLabels(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(DieLabels, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("mag", self.TypeDouble, "Magnification", default = 200)
+    self.param("distX", self.TypeDouble, "Distance Between Row Labels", default = 5000)
+    self.param("distY", self.TypeDouble, "Distance Between Col Labels", default = 5000)
+    self.param("numrows", self.TypeDouble, "Number of Rows", default = 5)
+    self.param("numcols", self.TypeDouble, "Number of Cols", default = 5)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "DieLabels(L=%s,Mag=%.12g)" % (str(self.l), self.mag)
+    
+  def produce_impl(self):
+    for i in range(int(self.numrows)):
+      for j in range(int(self.numcols)):
+        label = f'R{i+1}C{j+1}'
+        params = {"text":label, "layer":self.l, "mag":self.mag}
+        basicLib = pya.Library.library_by_name("Basic")
+        rPath = basicLib.layout().pcell_declaration("TEXT")
+        pcell = self.layout.add_pcell_variant(basicLib, rPath.id(), params)
+        self.cell.insert(pya.CellInstArray(pcell, pya.DTrans(pya.DVector(j*self.distX*1000, -i*self.distY*1000))))
+      
+class Cat(pya.PCellDeclarationHelper):
+
+  def __init__(self):
+
+    # Important: initialize the super class
+    super(Cat, self).__init__()
+
+    # declare the parameters
+    self.param("l", self.TypeLayer, "Layer", default = pya.LayerInfo(1, 0))
+    self.param("sf", self.TypeDouble, "Scale Factor", default = 1)
+
+  def display_text_impl(self):
+    # Provide a descriptive text for the cell
+    return "Cat"
+    
+  def produce_impl(self):
+    pts = []
+    pts.append(pya.DPoint(0,0))
+    pts.append(pya.DPoint(0,1000))
+    pts.append(pya.DPoint(200,1200))
+    pts.append(pya.DPoint(400,1000))
+    pts.append(pya.DPoint(800,1000))
+    pts.append(pya.DPoint(1000,1200))
+    pts.append(pya.DPoint(1200,1000))
+    pts.append(pya.DPoint(1200,0))
+    outline = pya.DPolygon(pts)
+    eye1 = []
+    eye1.append(pya.DPoint(150, 600))
+    eye1.append(pya.DPoint(150, 900))
+    eye1.append(pya.DPoint(450, 900))
+    eye1.append(pya.DPoint(450, 600))
+    outline.insert_hole(eye1)
+    eye2 = []
+    eye2.append(pya.DPoint(750, 600))
+    eye2.append(pya.DPoint(750, 900))
+    eye2.append(pya.DPoint(1050, 900))
+    eye2.append(pya.DPoint(1050, 600))
+    outline.insert_hole(eye2)
+    nose = []
+    nose.append(pya.DPoint(600, 400))
+    nose.append(pya.DPoint(700, 500))
+    nose.append(pya.DPoint(500, 500))
+    outline.insert_hole(nose)
+    whisk1 = []
+    whisk1.append(pya.DPoint(750, 300))
+    whisk1.append(pya.DPoint(750, 400))
+    whisk1.append(pya.DPoint(1150, 400))
+    whisk1.append(pya.DPoint(1150, 300))
+    outline.insert_hole(whisk1)
+    whisk2 = []
+    whisk2.append(pya.DPoint(750, 100))
+    whisk2.append(pya.DPoint(750, 200))
+    whisk2.append(pya.DPoint(1150, 200))
+    whisk2.append(pya.DPoint(1150, 100))
+    outline.insert_hole(whisk2)
+    whisk3 = []
+    whisk3.append(pya.DPoint(50, 100))
+    whisk3.append(pya.DPoint(50, 200))
+    whisk3.append(pya.DPoint(450, 200))
+    whisk3.append(pya.DPoint(450, 100))
+    outline.insert_hole(whisk3)
+    whisk4 = []
+    whisk4.append(pya.DPoint(50, 300))
+    whisk4.append(pya.DPoint(50, 400))
+    whisk4.append(pya.DPoint(450, 400))
+    whisk4.append(pya.DPoint(450, 300))
+    outline.insert_hole(whisk4)
+    self.cell.shapes(self.l_layer).insert(outline*self.sf)
+    
+# The PCell library declaration
+# A PCell library must be declared by deriving a custom class from RBA::Library.
+# The main purpose of this class is to provide the PCell declarations and to register itself
+# with a proper name.
+# TODO: change the class name
+class UsefulPatterns(pya.Library):
+
+  def __init__(self):
+  
+    # TODO: change the description
+    self.description = "Useful Patterns"
+    
+    # register the PCell declarations
+    # TODO: change the names
+    self.layout().register_pcell("Alignment Cross", AlignCross())
+    self.layout().register_pcell("Alignment L", AlignL())
+    self.layout().register_pcell("Alignment Circle", AlignCircle())
+    self.layout().register_pcell("Alignment Wheel", AlignWheel())
+    self.layout().register_pcell("Alignment Marks", AlignMarks())
+    self.layout().register_pcell("Box Array", BoxArray())
+    self.layout().register_pcell("Box Line", LineOfBoxes())
+    self.layout().register_pcell("Box Stair", StairOfBoxes())
+    self.layout().register_pcell("Bar with Pads", BarPads())
+    self.layout().register_pcell("EBPG Alignment Marks", BoxAlignMarks())
+    self.layout().register_pcell("Badger Name", BadgerName())
+    self.layout().register_pcell("Sample Border", SampleBorder())
+    self.layout().register_pcell("Number Row", NumRow())
+    self.layout().register_pcell("Die Labels", DieLabels())
+    self.layout().register_pcell("Cat", Cat())
+    
+    # register our library with the name "PCellLib"
+    # TODO: change the library name
+    self.register("Useful Patterns")
+    
+# instantiate and register the library
+# TODO: change the library name
+UsefulPatterns()
+
+</text>
+</klayout-macro>
